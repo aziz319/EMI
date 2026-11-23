@@ -1,0 +1,35 @@
+{
+  "name": "emi-payroll-desktop",
+  "version": "1.0.0",
+  "description": "EMI Employee Management & Salary Distribution System (Windows Desktop)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win nsis portable"
+  },
+  "build": {
+    "appId": "af.emi.payroll.desktop",
+    "productName": "EMI Payroll System",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "www/**/*"
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^31.3.1",
+    "electron-builder": "^24.13.3"
+  }
+}

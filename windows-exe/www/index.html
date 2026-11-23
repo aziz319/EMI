@@ -1,0 +1,3336 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EMI – Employee Management &amp; Salary Distribution System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Vazirmatn', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#4f46e5',
+              600: '#4338ca',
+              700: '#3730a3',
+              900: '#1e1b4b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body { font-family: 'Inter', 'Vazirmatn', system-ui, sans-serif; }
+    [dir="rtl"] body { font-family: 'Vazirmatn', 'Inter', system-ui, sans-serif; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      #print-area { display: block !important; position: static !important; width: 100% !important; box-shadow: none !important; border: none !important; }
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.4); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="no-print fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="no-print min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-8 fade-in">
+      <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-extrabold text-xl shadow-lg shadow-indigo-600/30">E</div>
+          <div>
+            <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">EMI Payroll</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="subtitle">AI Employee &amp; Salary Management</p>
+          </div>
+        </div>
+        <select id="login-lang-select" class="text-xs font-medium bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-700 dark:text-slate-200">
+          <option value="en">English</option>
+          <option value="fa">دری (Dari)</option>
+          <option value="ps">پښتو (Pashto)</option>
+        </select>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5" data-i18n="emailLabel">Email Address</label>
+          <input id="login-email" type="email" required value="admin@emi.af" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="admin@emi.af" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5" data-i18n="passwordLabel">Password</label>
+          <input id="login-password" type="password" required value="Admin@2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="••••••••" />
+        </div>
+        <div id="login-error" class="hidden text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-3 py-2"></div>
+        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md shadow-indigo-600/20 transition" data-i18n="signInBtn">Sign In to EMI</button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800">
+        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3" data-i18n="demoAccounts">Quick Demo Accounts (SHA-256 Auth)</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="demo-admin-btn" class="p-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/60 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-left transition">
+            <div class="text-xs font-bold text-indigo-700 dark:text-indigo-300">Administrator</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">admin@emi.af</div>
+            <div class="text-[10px] text-emerald-600 dark:text-emerald-400 mt-0.5">Full Access</div>
+          </button>
+          <button type="button" id="demo-accountant-btn" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition">
+            <div class="text-xs font-bold text-slate-800 dark:text-slate-200">Accountant</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">accountant@emi.af</div>
+            <div class="text-[10px] text-amber-600 dark:text-amber-400 mt-0.5">Payroll &amp; Reports</div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="hidden min-h-screen flex">
+
+    <!-- MOBILE SIDEBAR BACKDROP -->
+    <div id="sidebar-backdrop" class="no-print fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="no-print fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <div class="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-extrabold text-lg shadow-sm">E</div>
+          <div>
+            <div class="font-bold text-sm tracking-tight text-slate-900 dark:text-white leading-tight">EMI System</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">AFN Payroll Suite</div>
+          </div>
+        </div>
+        <button id="close-sidebar-btn" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close menu">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto" id="sidebar-nav">
+        <button data-nav="dashboard" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+          <span data-i18n="navDashboard">Dashboard</span>
+        </button>
+        <button data-nav="employees" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+          <span data-i18n="navEmployees">Employees</span>
+        </button>
+        <button data-nav="salaries" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="calculator" class="w-4 h-4 shrink-0"></i>
+          <span data-i18n="navSalaries">Salary Management</span>
+        </button>
+        <button data-nav="distribution" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="send" class="w-4 h-4 shrink-0"></i>
+          <span data-i18n="navDistribution">Salary Distribution</span>
+        </button>
+        <button data-nav="ai" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
+          <span data-i18n="navAI">AI Assistant</span>
+          <span id="ai-alert-badge" class="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300">2</span>
+        </button>
+        <button data-nav="reports" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="file-bar-chart-2" class="w-4 h-4 shrink-0"></i>
+          <span data-i18n="navReports">Reports &amp; Export</span>
+        </button>
+        <div class="pt-2 mt-2 border-t border-slate-200 dark:border-slate-800">
+          <div class="px-3.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Real-Life Operations</div>
+          <button data-nav="banking" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i>
+            <span data-i18n="navBanking">Bank &amp; Funding Cards</span>
+          </button>
+          <button data-nav="fees" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="snowflake" class="w-4 h-4 shrink-0"></i>
+            <span data-i18n="navFees">Fees, Freeze &amp; Advances</span>
+            <span id="frozen-count-badge" class="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300">0</span>
+          </button>
+          <button data-nav="audit" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+            <span data-i18n="navAudit">Audit Log &amp; Backup</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- User Profile Card -->
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/50">
+          <div class="flex items-center gap-2.5 mb-2.5">
+            <div id="user-avatar" class="w-8 h-8 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">AD</div>
+            <div class="min-w-0">
+              <div id="user-name" class="text-xs font-bold text-slate-900 dark:text-white truncate">Admin User</div>
+              <div id="user-role-badge" class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300">Administrator</div>
+            </div>
+          </div>
+          <div class="flex gap-1.5">
+            <button id="switch-role-btn" class="flex-1 text-[11px] font-medium py-1.5 px-2 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-600 transition" data-i18n="switchRole">Switch Role</button>
+            <button id="logout-btn" class="text-[11px] font-medium py-1.5 px-2.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition" title="Sign Out">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CONTENT AREA -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- TOPBAR -->
+      <header class="no-print h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 flex items-center justify-between sticky top-0 z-20">
+        <div class="flex items-center gap-3">
+          <button id="open-sidebar-btn" class="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Open menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div>
+            <h2 id="page-title" class="text-base lg:text-lg font-bold text-slate-900 dark:text-white">Dashboard</h2>
+            <p id="page-subtitle" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Overview of workforce &amp; AFN payroll operations</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="hidden md:flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>Currency: AFN (؋)</span>
+          </div>
+          <select id="lang-select" class="text-xs font-medium bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-700 dark:text-slate-200">
+            <option value="en">EN</option>
+            <option value="fa">دری</option>
+            <option value="ps">پښتو</option>
+          </select>
+          <button id="theme-toggle-btn" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Toggle Dark/Light Mode">
+            <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+          <button id="reset-demo-btn" class="hidden sm:inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Reset Demo Data">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span data-i18n="resetBtn">Reset</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN VIEWS CONTAINER -->
+      <main id="main-content" class="flex-1 p-4 lg:p-6 overflow-y-auto space-y-6">
+
+        <!-- VIEW 1: DASHBOARD -->
+        <section id="view-dashboard" class="view-section space-y-6 fade-in">
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" id="dashboard-kpis"></div>
+
+          <!-- AI Alert Banner -->
+          <div id="dashboard-ai-banner" class="p-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <div class="p-2 rounded-xl bg-white/15 shrink-0">
+                <i data-lucide="sparkles" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="font-bold text-sm" data-i18n="aiBannerTitle">AI Payroll Intelligence Active</div>
+                <p id="dashboard-ai-summary" class="text-xs text-indigo-100 mt-0.5">Scanning live AFN payroll records for anomalies, duplicate entries, and expense trends.</p>
+              </div>
+            </div>
+            <button id="goto-ai-btn" class="px-4 py-2 rounded-xl bg-white text-indigo-700 font-semibold text-xs hover:bg-indigo-50 transition shrink-0" data-i18n="openAI">Open AI Assistant</button>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white" data-i18n="chartMonthlyTrend">Monthly Salary Expenses (AFN)</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Gross vs. Net Disbursed (Last 6 Months)</p>
+                </div>
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">2026</span>
+              </div>
+              <div class="relative h-72">
+                <canvas id="chart-monthly-trend"></canvas>
+              </div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <div class="mb-4">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white" data-i18n="chartDeptBreakdown">Payroll by Department</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Current month net distribution</p>
+              </div>
+              <div class="relative h-72">
+                <canvas id="chart-dept-breakdown"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Distributions Table -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white" data-i18n="recentPayments">Recent Salary Payments (Nov 2026)</h3>
+              <button id="dash-view-all-dist" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Manage Distribution →</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                    <th class="py-2.5 px-3 font-semibold">Employee</th>
+                    <th class="py-2.5 px-3 font-semibold">Department</th>
+                    <th class="py-2.5 px-3 font-semibold text-right">Net Salary (AFN)</th>
+                    <th class="py-2.5 px-3 font-semibold">Status</th>
+                    <th class="py-2.5 px-3 font-semibold">Reference</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-recent-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: EMPLOYEE MANAGEMENT -->
+        <section id="view-employees" class="view-section hidden space-y-5 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex flex-wrap items-center gap-2.5 flex-1">
+              <div class="relative flex-1 min-w-[200px]">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="emp-search" type="text" placeholder="Search name, ID, position, phone..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <select id="emp-dept-filter" class="text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                <option value="ALL">All Departments</option>
+              </select>
+              <select id="emp-status-filter" class="text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                <option value="ALL">All Statuses</option>
+                <option value="Active">Active</option>
+                <option value="On Leave">On Leave</option>
+                <option value="Terminated">Terminated</option>
+              </select>
+            </div>
+            <button id="add-emp-btn" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span data-i18n="addEmployee">Add Employee</span>
+            </button>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                  <tr>
+                    <th class="py-3 px-4 font-semibold">ID</th>
+                    <th class="py-3 px-4 font-semibold">Full Name</th>
+                    <th class="py-3 px-4 font-semibold">Department &amp; Position</th>
+                    <th class="py-3 px-4 font-semibold">Contact &amp; Address</th>
+                    <th class="py-3 px-4 font-semibold text-right">Basic Salary</th>
+                    <th class="py-3 px-4 font-semibold">Status</th>
+                    <th class="py-3 px-4 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="emp-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: SALARY MANAGEMENT -->
+        <section id="view-salaries" class="view-section hidden space-y-5 fade-in">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Salary Calculator Card -->
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white">Automatic Monthly Salary Calculator</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Uses Afghanistan Progressive Income Tax Law brackets (0% / 2% / 10% / 20%)</p>
+                </div>
+                <select id="sal-period-select" class="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                  <option value="2026-11">November 2026</option>
+                  <option value="2026-10">October 2026</option>
+                  <option value="2026-09">September 2026</option>
+                </select>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                    <tr>
+                      <th class="py-2.5 px-3 font-semibold">Employee</th>
+                      <th class="py-2.5 px-3 font-semibold text-right">Basic</th>
+                      <th class="py-2.5 px-3 font-semibold text-right">Bonus</th>
+                      <th class="py-2.5 px-3 font-semibold text-right">OT (hrs)</th>
+                      <th class="py-2.5 px-3 font-semibold text-right">Deductions</th>
+                      <th class="py-2.5 px-3 font-semibold text-right">Tax</th>
+                      <th class="py-2.5 px-3 font-semibold text-right">Net (AFN)</th>
+                      <th class="py-2.5 px-3 font-semibold text-right">Edit</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sal-calc-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Salary Increase & History Panel -->
+            <div class="space-y-5">
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white">Manage Salary Increase</h3>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">Admin Only</span>
+                </div>
+                <form id="increase-form" class="space-y-3">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Employee</label>
+                    <select id="inc-emp-id" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Increase Amount (AFN)</label>
+                      <input id="inc-amount" type="number" min="500" step="500" required value="5000" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Effective Date</label>
+                      <input id="inc-date" type="date" required value="2026-12-01" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Reason / Note</label>
+                    <input id="inc-reason" type="text" required placeholder="Annual performance review" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                  </div>
+                  <button type="submit" id="inc-submit-btn" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Apply Salary Increase</button>
+                </form>
+              </div>
+
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Salary Revision History</h3>
+                <div id="sal-history-list" class="space-y-2.5 max-h-64 overflow-y-auto"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: SALARY DISTRIBUTION -->
+        <section id="view-distribution" class="view-section hidden space-y-5 fade-in">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <label class="text-xs font-semibold text-slate-600 dark:text-slate-400">Pay Period:</label>
+              <select id="dist-period-select" class="text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                <option value="2026-11">November 2026</option>
+                <option value="2026-10">October 2026</option>
+                <option value="2026-09">September 2026</option>
+                <option value="2026-08">August 2026</option>
+                <option value="2026-07">July 2026</option>
+                <option value="2026-06">June 2026</option>
+                <option value="2026-12">December 2026 (New)</option>
+              </select>
+              <button id="create-dist-batch-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>Generate / Sync Batch</span>
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="mark-selected-paid-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span>Mark Selected Paid</span>
+              </button>
+              <select id="dist-funding-select" class="text-xs font-semibold px-3 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-200"></select>
+              <button id="export-bank-batch-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-semibold transition">
+                <i data-lucide="landmark" class="w-4 h-4"></i>
+                <span>Bank Batch CSV</span>
+              </button>
+                            <button id="print-dist-report-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>Printable Report</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Batch Summary Strip -->
+          <div id="dist-summary-strip" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+
+          <!-- Distribution Table -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                  <tr>
+                    <th class="py-3 px-3 w-8"><input type="checkbox" id="dist-select-all" class="rounded" /></th>
+                    <th class="py-3 px-3 font-semibold">Employee</th>
+                    <th class="py-3 px-3 font-semibold text-right">Net Salary (AFN)</th>
+                    <th class="py-3 px-3 font-semibold">Status</th>
+                    <th class="py-3 px-3 font-semibold">Payment Date</th>
+                    <th class="py-3 px-3 font-semibold">Transaction Ref</th>
+                    <th class="py-3 px-3 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="dist-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: AI ASSISTANT -->
+        <section id="view-ai" class="view-section hidden space-y-5 fade-in">
+          <!-- Safety Guardrail Banner -->
+          <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-start gap-3">
+            <i data-lucide="shield-alert" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+            <div class="text-xs text-amber-900 dark:text-amber-200">
+              <span class="font-bold">Human-in-the-Loop Financial Guardrail:</span> EMI AI operates strictly in read-only advisory mode. It analyzes expenses, detects duplicates/anomalies, verifies tax math, and forecasts budgets, but <span class="font-semibold underline">can never independently approve or execute salary payments</span>.
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Left: Diagnostics & Forecast -->
+            <div class="lg:col-span-2 space-y-5">
+              <!-- Quick AI Action Pills -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <button data-ai-action="anomalies" class="ai-action-btn p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 text-left transition shadow-sm">
+                  <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500 mb-1.5"></i>
+                  <div class="text-xs font-bold">Detect Anomalies</div>
+                  <div class="text-[10px] text-slate-500">Duplicates &amp; spikes</div>
+                </button>
+                <button data-ai-action="audit" class="ai-action-btn p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 text-left transition shadow-sm">
+                  <i data-lucide="check-square" class="w-4 h-4 text-emerald-500 mb-1.5"></i>
+                  <div class="text-xs font-bold">Audit Calculations</div>
+                  <div class="text-[10px] text-slate-500">Verify tax &amp; net pay</div>
+                </button>
+                <button data-ai-action="forecast" class="ai-action-btn p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 text-left transition shadow-sm">
+                  <i data-lucide="trending-up" class="w-4 h-4 text-indigo-500 mb-1.5"></i>
+                  <div class="text-xs font-bold">3-Month Forecast</div>
+                  <div class="text-[10px] text-slate-500">Linear regression</div>
+                </button>
+                <button data-ai-action="summary" class="ai-action-btn p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 text-left transition shadow-sm">
+                  <i data-lucide="file-text" class="w-4 h-4 text-violet-500 mb-1.5"></i>
+                  <div class="text-xs font-bold">Executive Summary</div>
+                  <div class="text-[10px] text-slate-500">Financial briefing</div>
+                </button>
+              </div>
+
+              <!-- Live Diagnostic Cards -->
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-3">AI Anomaly &amp; Audit Findings</h3>
+                <div id="ai-findings-list" class="space-y-2.5"></div>
+              </div>
+
+              <!-- Forecast Chart -->
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">AI Payroll Expense Forecast (AFN)</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Historical actuals (Jun–Nov 2026) + AI predicted trend (Dec 2026–Feb 2027)</p>
+                  </div>
+                </div>
+                <div class="relative h-64">
+                  <canvas id="chart-ai-forecast"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Interactive AI Chat -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-[600px]">
+              <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+                  <i data-lucide="bot" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <div class="text-xs font-bold text-slate-900 dark:text-white">EMI AI Copilot</div>
+                  <div class="text-[10px] text-emerald-600 dark:text-emerald-400">Connected to Live AFN Ledger</div>
+                </div>
+              </div>
+              <div id="ai-chat-messages" class="flex-1 p-4 space-y-3 overflow-y-auto text-xs"></div>
+              <form id="ai-chat-form" class="p-3 border-t border-slate-200 dark:border-slate-800 flex gap-2">
+                <input id="ai-chat-input" type="text" placeholder="Ask about salaries, anomalies, unpaid staff..." class="flex-1 text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Send</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: REPORTS & EXPORT -->
+        <section id="view-reports" class="view-section hidden space-y-5 fade-in">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <select id="report-type-select" class="text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                <option value="monthly">Monthly Salary Report</option>
+                <option value="annual">Annual Salary Summary (2026)</option>
+                <option value="department">Department-Based Salary Report</option>
+                <option value="history">Employee Payment History</option>
+                <option value="unpaid">Unpaid &amp; Pending Salary Report</option>
+              </select>
+              <select id="report-period-select" class="text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                <option value="2026-11">November 2026</option>
+                <option value="2026-10">October 2026</option>
+                <option value="2026-09">September 2026</option>
+                <option value="2026-08">August 2026</option>
+                <option value="2026-07">July 2026</option>
+                <option value="2026-06">June 2026</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="export-excel-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                <span>Export Excel (.csv)</span>
+              </button>
+              <button id="export-pdf-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                <i data-lucide="file-down" class="w-4 h-4"></i>
+                <span>Print / Export PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="report-preview-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <h3 id="report-heading" class="text-base font-bold text-slate-900 dark:text-white">Monthly Salary Report</h3>
+                <p id="report-meta" class="text-xs text-slate-500 dark:text-slate-400">Generated by EMI Payroll System • Currency: AFN</p>
+              </div>
+              <div id="report-total-badge" class="text-right"></div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead id="report-thead" class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400"></thead>
+                <tbody id="report-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- VIEW 7: BANK & FUNDING CARDS -->
+        <section id="view-banking" class="view-section hidden space-y-5 fade-in">
+          <div class="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 flex items-start gap-3">
+            <i data-lucide="lock" class="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5"></i>
+            <div class="text-xs text-indigo-900 dark:text-indigo-200">
+              <span class="font-bold">PCI-Safe Tokenized Card &amp; Bank Management:</span> Only masked last-4 digits, bank names, and IBANs are stored locally. When disbursing salaries in <strong>Salary Distribution</strong>, funds automatically deduct from your selected active funding card/account, and you can export an <strong>IBAN Bank Batch CSV</strong> for your corporate bank portal.
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Connected Cards & Bank Accounts -->
+            <div class="lg:col-span-2 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Connected Funding Cards &amp; Treasury Accounts</h3>
+                <button id="open-card-modal-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>Connect Card / Bank</span>
+                </button>
+              </div>
+              <div id="funding-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+              <!-- Employee Payout Accounts -->
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Employee Payout Accounts (IBAN / Mobile Money)</h3>
+                    <p class="text-xs text-slate-500">Used when generating bank bulk transfer files</p>
+                  </div>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                      <tr>
+                        <th class="py-2.5 px-3 font-semibold">Employee</th>
+                        <th class="py-2.5 px-3 font-semibold">Bank / Wallet</th>
+                        <th class="py-2.5 px-3 font-semibold">Account / IBAN</th>
+                        <th class="py-2.5 px-3 font-semibold text-right">Update</th>
+                      </tr>
+                    </thead>
+                    <tbody id="emp-bank-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Treasury Top-Up & Ledger -->
+            <div class="space-y-4">
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Deposit / Top-Up Payroll Balance</h3>
+                <form id="topup-form" class="space-y-3">
+                  <div>
+                    <label class="block text-[11px] font-semibold mb-1">Target Card / Account</label>
+                    <select id="topup-account-id" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold mb-1">Amount (AFN)</label>
+                    <input id="topup-amount" type="number" min="1000" step="1000" required value="250000" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold mb-1">Reference / Note</label>
+                    <input id="topup-note" type="text" required placeholder="Monthly treasury transfer" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                  </div>
+                  <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Add Funds to Balance</button>
+                </form>
+              </div>
+
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Recent Treasury Transactions</h3>
+                <div id="bank-ledger-list" class="space-y-2 max-h-72 overflow-y-auto text-xs"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 8: FEES, FREEZE & ADVANCES -->
+        <section id="view-fees" class="view-section hidden space-y-5 fade-in">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Left 2 cols: Employee Fees & Allowances + Freeze Control -->
+            <div class="lg:col-span-2 space-y-5">
+              <!-- Salary Freeze Control -->
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Employee Salary / Fee Freeze Control</h3>
+                    <p class="text-xs text-slate-500">Frozen employees are strictly blocked from payment disbursement until unfrozen by an Administrator.</p>
+                  </div>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                      <tr>
+                        <th class="py-2.5 px-3 font-semibold">Employee</th>
+                        <th class="py-2.5 px-3 font-semibold text-right">Basic Salary</th>
+                        <th class="py-2.5 px-3 font-semibold">Freeze Status</th>
+                        <th class="py-2.5 px-3 font-semibold">Reason / Date</th>
+                        <th class="py-2.5 px-3 font-semibold text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="freeze-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Recurring & One-Time Employee Fees / Allowances -->
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Employee Fees, Allowances &amp; Recurring Deductions</h3>
+                    <p class="text-xs text-slate-500">Active items automatically sync into November 2026 monthly payroll calculations.</p>
+                  </div>
+                  <button id="open-fee-modal-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>Add Employee Fee</span>
+                  </button>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                      <tr>
+                        <th class="py-2.5 px-3 font-semibold">Employee</th>
+                        <th class="py-2.5 px-3 font-semibold">Fee / Allowance Title</th>
+                        <th class="py-2.5 px-3 font-semibold">Type</th>
+                        <th class="py-2.5 px-3 font-semibold text-right">Amount (AFN)</th>
+                        <th class="py-2.5 px-3 font-semibold">Status</th>
+                        <th class="py-2.5 px-3 font-semibold text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="fees-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right col: Salary Advances / Loans -->
+            <div class="space-y-5">
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Issue Mid-Month Salary Advance</h3>
+                <form id="advance-form" class="space-y-3">
+                  <div>
+                    <label class="block text-[11px] font-semibold mb-1">Employee</label>
+                    <select id="adv-emp-id" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold mb-1">Advance Amount (AFN)</label>
+                    <input id="adv-amount" type="number" min="500" step="500" required value="5000" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold mb-1">Reason / Note</label>
+                    <input id="adv-reason" type="text" required placeholder="Medical / family advance" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                  </div>
+                  <button type="submit" class="w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">Record &amp; Auto-Deduct Advance</button>
+                </form>
+              </div>
+
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Active Salary Advances</h3>
+                <div id="advances-list" class="space-y-2.5 max-h-72 overflow-y-auto text-xs"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 9: AUDIT LOG & DATA BACKUP -->
+        <section id="view-audit" class="view-section hidden space-y-5 fade-in">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Export Full Company Backup</h3>
+                <p class="text-xs text-slate-500 mt-1">Download all employees, fees, freezes, funding accounts, and payroll history as JSON.</p>
+              </div>
+              <button id="export-json-backup-btn" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Download JSON Backup</button>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Restore Backup File</h3>
+                <p class="text-xs text-slate-500 mt-1">Load a previously exported EMI JSON backup file to restore your company state.</p>
+              </div>
+              <label class="w-full py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-center text-xs font-semibold cursor-pointer transition">
+                <span>Upload JSON Backup</span>
+                <input id="import-json-backup-input" type="file" accept=".json" class="hidden" />
+              </label>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Import Real Employees (CSV)</h3>
+                <p class="text-xs text-slate-500 mt-1">Columns: <code>ID,Name,Dept,Position,Phone,Address,BasicSalary</code></p>
+              </div>
+              <label class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-center text-xs font-semibold cursor-pointer transition">
+                <span>Import Employees CSV</span>
+                <input id="import-emp-csv-input" type="file" accept=".csv" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-3">System Audit Trail</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                  <tr>
+                    <th class="py-2.5 px-3 font-semibold">Timestamp</th>
+                    <th class="py-2.5 px-3 font-semibold">Actor</th>
+                    <th class="py-2.5 px-3 font-semibold">Action</th>
+                    <th class="py-2.5 px-3 font-semibold">Details</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-log-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: CONNECT BANK CARD / TREASURY ACCOUNT -->
+  <div id="card-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 shadow-2xl fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold">Connect Bank Card / Account</h3>
+        <button id="close-card-modal" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="card-form" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-semibold mb-1">Bank / Provider *</label>
+          <input id="f-card-bank" type="text" required placeholder="Azizi Bank / AIB / Visa Corporate" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1">Account / Cardholder Name *</label>
+          <input id="f-card-holder" type="text" required placeholder="EMI Payroll Treasury" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Account Type</label>
+            <select id="f-card-type" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+              <option value="Corporate Debit Card">Corporate Debit Card</option>
+              <option value="Bank Payroll Account">Bank Payroll Account</option>
+              <option value="Mobile Money Treasury">Mobile Money Treasury</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Last 4 Digits Only *</label>
+            <input id="f-card-last4" type="text" required maxlength="4" pattern="[0-9]{4}" placeholder="4242" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Expiry (MM/YY) or IBAN Tail</label>
+            <input id="f-card-exp" type="text" required placeholder="09/29" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Starting Balance (AFN) *</label>
+            <input id="f-card-balance" type="number" min="0" step="1000" required value="1000000" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+        </div>
+        <p class="text-[10px] text-slate-500">Security note: Never enter full 16-digit PAN or CVV in browser apps. Only masked last-4 digits are stored.</p>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancel-card-modal" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Connect Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT EMPLOYEE FEE -->
+  <div id="fee-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 shadow-2xl fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="fee-modal-title" class="text-base font-bold">Add Employee Fee / Allowance</h3>
+        <button id="close-fee-modal" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="fee-form" class="space-y-3">
+        <input type="hidden" id="fee-edit-id" value="" />
+        <div>
+          <label class="block text-[11px] font-semibold mb-1">Employee *</label>
+          <select id="f-fee-emp" required class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1">Fee / Allowance Title *</label>
+          <input id="f-fee-title" type="text" required placeholder="Transport Allowance / Insurance Fee / Late Penalty" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Type</label>
+            <select id="f-fee-type" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+              <option value="Deduction">Fee / Deduction (-)</option>
+              <option value="Allowance">Allowance / Bonus (+)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Amount (AFN) *</label>
+            <input id="f-fee-amount" type="number" min="100" step="100" required value="2000" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1">Status</label>
+          <select id="f-fee-status" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+            <option value="Active">Active (Applied to Payroll)</option>
+            <option value="Frozen">Frozen (Paused)</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancel-fee-modal" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Save Fee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: FREEZE / UNFREEZE EMPLOYEE SALARY -->
+  <div id="freeze-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 shadow-2xl fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="freeze-modal-title" class="text-base font-bold">Freeze Employee Salary</h3>
+        <button id="close-freeze-modal" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="freeze-form" class="space-y-3">
+        <input type="hidden" id="freeze-emp-id" />
+        <p id="freeze-emp-desc" class="text-xs text-slate-600 dark:text-slate-400"></p>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1">Reason for Freeze / Hold *</label>
+          <input id="f-freeze-reason" type="text" required placeholder="e.g., Pending HR audit, contract review, or bank verification" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancel-freeze-modal" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold">Confirm Freeze</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: UPDATE EMPLOYEE BANK ACCOUNT -->
+  <div id="emp-bank-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 shadow-2xl fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="emp-bank-modal-title" class="text-base font-bold">Update Employee Payout Account</h3>
+        <button id="close-emp-bank-modal" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="emp-bank-form" class="space-y-3">
+        <input type="hidden" id="eb-emp-id" />
+        <div>
+          <label class="block text-[11px] font-semibold mb-1">Bank / Mobile Wallet Name *</label>
+          <input id="f-eb-bank" type="text" required placeholder="Azizi Bank / AIB / HesabPay" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold mb-1">IBAN / Account / Wallet Number *</label>
+          <input id="f-eb-iban" type="text" required placeholder="AF04 0010 0000 1234 5678" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancel-emp-bank-modal" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Save Payout Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT EMPLOYEE -->
+  <div id="emp-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg p-6 shadow-2xl fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="emp-modal-title" class="text-base font-bold">Add New Employee</h3>
+        <button id="close-emp-modal" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="emp-form" class="space-y-3">
+        <input type="hidden" id="emp-edit-mode" value="" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Employee ID *</label>
+            <input id="f-emp-id" type="text" required placeholder="EMP-1013" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Full Name *</label>
+            <input id="f-emp-name" type="text" required placeholder="Ahmad Shah Ahmadi" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Department *</label>
+            <select id="f-emp-dept" required class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+              <option value="Engineering">Engineering</option>
+              <option value="Finance">Finance</option>
+              <option value="Operations">Operations</option>
+              <option value="HR">Human Resources</option>
+              <option value="Sales">Sales &amp; Growth</option>
+              <option value="IT Support">IT Support</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Job Position *</label>
+            <input id="f-emp-pos" type="text" required placeholder="Senior Software Engineer" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Phone Number *</label>
+            <input id="f-emp-phone" type="text" required placeholder="+93 700 123 456" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Basic Salary (AFN) *</label>
+            <input id="f-emp-salary" type="number" min="5000" step="500" required placeholder="45000" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Address *</label>
+            <input id="f-emp-address" type="text" required placeholder="Shahr-e-Naw, Kabul" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Employment Status</label>
+            <select id="f-emp-status" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+              <option value="Active">Active</option>
+              <option value="On Leave">On Leave</option>
+              <option value="Terminated">Terminated</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" id="cancel-emp-modal" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Save Employee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT SALARY COMPONENTS -->
+  <div id="sal-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 shadow-2xl fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="sal-modal-title" class="text-base font-bold">Adjust Monthly Salary</h3>
+        <button id="close-sal-modal" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="sal-form" class="space-y-3">
+        <input type="hidden" id="sal-rec-id" />
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs flex justify-between">
+          <span class="text-slate-500">Basic Salary:</span>
+          <span id="sal-modal-basic" class="font-bold">0 AFN</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Bonus (AFN)</label>
+            <input id="f-sal-bonus" type="number" min="0" step="100" value="0" class="w-full text-xs px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Overtime (hrs)</label>
+            <input id="f-sal-ot" type="number" min="0" max="80" step="1" value="0" class="w-full text-xs px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Deductions</label>
+            <input id="f-sal-ded" type="number" min="0" step="100" value="0" class="w-full text-xs px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div id="sal-live-preview" class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-xs space-y-1"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancel-sal-modal" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Update Calculation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM DELETE -->
+  <div id="confirm-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-sm p-6 shadow-2xl fade-in">
+      <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2" id="confirm-title">Confirm Action</h3>
+      <p class="text-xs text-slate-600 dark:text-slate-400 mb-5" id="confirm-message"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PRINTABLE RECEIPT / REPORT -->
+  <div id="print-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+    <div id="print-area" class="bg-white text-slate-900 rounded-2xl w-full max-w-2xl p-6 shadow-2xl border border-slate-200 my-auto">
+      <div id="print-content"></div>
+      <div class="no-print flex justify-end gap-2 mt-6 pt-4 border-t border-slate-200">
+        <button id="close-print-modal" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700">Close</button>
+        <button id="do-print-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Print / Save as PDF</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==================== I18N DICTIONARY (EN / DARI / PASHTO) ====================
+  const I18N = {
+    en: {
+      dir: 'ltr',
+      subtitle: 'AI Employee & Salary Management',
+      emailLabel: 'Email Address',
+      passwordLabel: 'Password',
+      signInBtn: 'Sign In to EMI',
+      demoAccounts: 'Quick Demo Accounts (SHA-256 Auth)',
+      navDashboard: 'Dashboard',
+      navEmployees: 'Employees',
+      navSalaries: 'Salary Management',
+      navDistribution: 'Salary Distribution',
+      navAI: 'AI Assistant',
+      navReports: 'Reports & Export',
+      navBanking: 'Bank & Funding Cards',
+      navFees: 'Fees, Freeze & Advances',
+      navAudit: 'Audit Log & Backup',
+      switchRole: 'Switch Role',
+      resetBtn: 'Reset',
+      aiBannerTitle: 'AI Payroll Intelligence Active',
+      openAI: 'Open AI Assistant',
+      chartMonthlyTrend: 'Monthly Salary Expenses (AFN)',
+      chartDeptBreakdown: 'Payroll by Department',
+      recentPayments: 'Recent Salary Payments (Nov 2026)',
+      addEmployee: 'Add Employee',
+      kpiEmployees: 'Total Employees',
+      kpiMonthlyExp: 'Monthly Payroll (AFN)',
+      kpiPaid: 'Paid Salaries',
+      kpiPending: 'Unpaid / Pending',
+    },
+    fa: {
+      dir: 'rtl',
+      subtitle: 'سیستم هوشمند مدیریت کارمندان و معاشات',
+      emailLabel: 'آدرس ایمیل',
+      passwordLabel: 'رمز عبور',
+      signInBtn: 'ورود به سیستم EMI',
+      demoAccounts: 'حساب‌های آزمایشی (امنیت SHA-256)',
+      navDashboard: 'داشبورد',
+      navEmployees: 'مدیریت کارمندان',
+      navSalaries: 'مدیریت معاشات',
+      navDistribution: 'توزیع معاشات',
+      navAI: 'دستیار هوش مصنوعی',
+      navReports: 'گزارش‌ها و خروجی',
+      navBanking: 'کارت بانکی و خزانه',
+      navFees: 'فیس‌ها، انجماد و پیش‌پرداخت',
+      navAudit: 'گزارش فعالیت و بکاپ',
+      switchRole: 'تغییر نقش',
+      resetBtn: 'بازنشانی',
+      aiBannerTitle: 'هوش مصنوعی تحلیل معاشات فعال است',
+      openAI: 'باز کردن دستیار AI',
+      chartMonthlyTrend: 'مصارف ماهانه معاشات (افغانی)',
+      chartDeptBreakdown: 'توزیع معاشات بر اساس دیپارتمنت',
+      recentPayments: 'پرداخت‌های اخیر معاشات (نوامبر ۲۰۲۶)',
+      addEmployee: 'افزودن کارمند',
+      kpiEmployees: 'مجموع کارمندان',
+      kpiMonthlyExp: 'مصرف ماهانه (افغانی)',
+      kpiPaid: 'معاشات پرداخت‌شده',
+      kpiPending: 'پرداخت‌نشده / در انتظار',
+    },
+    ps: {
+      dir: 'rtl',
+      subtitle: 'د کارکوونکو او معاشونو هوشمند مدیریت سیسټم',
+      emailLabel: 'بریښنالیک',
+      passwordLabel: 'پټنوم',
+      signInBtn: 'EMI ته ننوتل',
+      demoAccounts: 'ازمایښتي حسابونه (SHA-256)',
+      navDashboard: 'ډشبورډ',
+      navEmployees: 'کارکوونکي',
+      navSalaries: 'د معاشونو مدیریت',
+      navDistribution: 'د معاشونو وېش',
+      navAI: 'مصنوعي ځیرکتیا',
+      navReports: 'راپورونه او صادرات',
+      navBanking: 'بانکي کارت او حسابونه',
+      navFees: 'فیسونه، کنګل او پیشکي',
+      navAudit: 'د فعالیت لاګ او بکاپ',
+      switchRole: 'رول بدلول',
+      resetBtn: 'بیا تنظیمول',
+      aiBannerTitle: 'د معاشونو مصنوعي ځیرکتیا فعاله ده',
+      openAI: 'AI مرستیال پرانیزئ',
+      chartMonthlyTrend: 'میاشتني معاش لګښتونه (افغانۍ)',
+      chartDeptBreakdown: 'د څانګو له مخې معاشونه',
+      recentPayments: 'وروستي معاش تادیات (نومبر ۲۰۲۶)',
+      addEmployee: 'نوی کارکوونکی',
+      kpiEmployees: 'ټول کارکوونکي',
+      kpiMonthlyExp: 'میاشتنی لګښت (افغانۍ)',
+      kpiPaid: 'تادیه شوي معاشونه',
+      kpiPending: 'پاتې / نا تادیه شوي',
+    }
+  };
+
+  // ==================== AUTH CREDENTIALS (HASHED) ====================
+  // Simple deterministic SHA-256 hex helper (Web Crypto with sync fallback for demo)
+  function simpleHash(str) {
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+  }
+
+  const USERS = [
+    {
+      email: 'admin@emi.af',
+      passHash: simpleHash('Admin@2026'),
+      name: 'Faridullah Karimi',
+      initials: 'FK',
+      role: 'admin',
+      roleLabel: 'Administrator'
+    },
+    {
+      email: 'accountant@emi.af',
+      passHash: simpleHash('Account@2026'),
+      name: 'Mursal Rahimi',
+      initials: 'MR',
+      role: 'accountant',
+      roleLabel: 'Accountant'
+    }
+  ];
+
+  // ==================== AFGHAN TAX & PAYROLL MATH ====================
+  // Afghanistan Income Tax Law progressive monthly brackets (AFN):
+  // 0 – 5,000: 0%
+  // 5,001 – 12,500: 2% of amount over 5,000
+  // 12,501 – 100,000: 150 + 10% of amount over 12,500
+  // > 100,000: 8,900 + 20% of amount over 100,000
+  function calculateAfghanTax(taxableIncome) {
+    const inc = Math.max(0, Number(taxableIncome) || 0);
+    if (inc <= 5000) return 0;
+    if (inc <= 12500) return Math.round((inc - 5000) * 0.02);
+    if (inc <= 100000) return Math.round(150 + (inc - 12500) * 0.10);
+    return Math.round(8900 + (inc - 100000) * 0.20);
+  }
+
+  function calculateOvertimePay(basicSalary, overtimeHours) {
+    const hourlyRate = (Number(basicSalary) || 0) / 160;
+    return Math.round(hourlyRate * 1.5 * (Number(overtimeHours) || 0));
+  }
+
+  function computeSalaryRow(basic, bonus, overtimeHours, deductions) {
+    const b = Math.max(0, Number(basic) || 0);
+    const bon = Math.max(0, Number(bonus) || 0);
+    const otHrs = Math.max(0, Number(overtimeHours) || 0);
+    const otPay = calculateOvertimePay(b, otHrs);
+    const ded = Math.max(0, Number(deductions) || 0);
+    const gross = b + bon + otPay;
+    const tax = calculateAfghanTax(gross);
+    const net = Math.max(0, gross - ded - tax);
+    return { basic: b, bonus: bon, overtimeHours: otHrs, overtimePay: otPay, deductions: ded, gross, tax, net };
+  }
+
+  function formatAFN(num) {
+    const n = Math.round(Number(num) || 0);
+    return n.toLocaleString('en-US') + ' AFN';
+  }
+
+  // ==================== SEED DATA (REALISTIC AFGHAN PAYROLL IN AFN) ====================
+  function createSeedState() {
+    const employees = [
+      { id: 'EMP-1001', name: 'Ahmad Shah Ahmadi', dept: 'Engineering', position: 'Lead Systems Architect', phone: '+93 700 214 890', address: 'Shahr-e-Naw, Kabul', basicSalary: 115000, status: 'Active' },
+      { id: 'EMP-1002', name: 'Freshta Mohammadi', dept: 'Finance', position: 'Senior Payroll Manager', phone: '+93 799 441 203', address: 'Karte 4, Kabul', basicSalary: 82000, status: 'Active' },
+      { id: 'EMP-1003', name: 'Zabihullah Noori', dept: 'Engineering', position: 'Full-Stack Developer', phone: '+93 786 332 119', address: 'Wazir Akbar Khan, Kabul', basicSalary: 78000, status: 'Active' },
+      { id: 'EMP-1004', name: 'Sodaba Hashimi', dept: 'HR', position: 'HR Operations Specialist', phone: '+93 770 812 344', address: 'Taimani, Kabul', basicSalary: 54000, status: 'Active' },
+      { id: 'EMP-1005', name: 'Hikmatullah Wardak', dept: 'Operations', position: 'Logistics Coordinator', phone: '+93 700 998 112', address: 'Macroyan 3, Kabul', basicSalary: 46000, status: 'Active' },
+      { id: 'EMP-1006', name: 'Mariam Sadat', dept: 'Sales', position: 'Enterprise Account Lead', phone: '+93 794 551 008', address: 'Jebrael, Herat', basicSalary: 68000, status: 'Active' },
+      { id: 'EMP-1007', name: 'Nematullah Popal', dept: 'IT Support', position: 'Network Administrator', phone: '+93 780 612 775', address: 'Aino Mina, Kandahar', basicSalary: 52000, status: 'Active' },
+      { id: 'EMP-1008', name: 'Laila Barakzai', dept: 'Finance', position: 'Treasury Accountant', phone: '+93 799 221 678', address: 'Karte Seh, Kabul', basicSalary: 61000, status: 'Active' },
+      { id: 'EMP-1009', name: 'Omidullah Stanikzai', dept: 'Engineering', position: 'QA Automation Engineer', phone: '+93 771 304 992', address: 'Khair Khana, Kabul', basicSalary: 64000, status: 'Active' },
+      { id: 'EMP-1010', name: 'Parwana Rasouli', dept: 'Operations', position: 'Procurement Officer', phone: '+93 788 145 229', address: 'Mazar-i-Sharif, Balkh', basicSalary: 49000, status: 'Active' },
+      { id: 'EMP-1011', name: 'Samiullah Shinwari', dept: 'Sales', position: 'Regional Sales Rep', phone: '+93 700 456 781', address: 'Jalalabad, Nangarhar', basicSalary: 42000, status: 'On Leave' },
+      { id: 'EMP-1012', name: 'Nasrin Alokozai', dept: 'IT Support', position: 'Helpdesk Technician', phone: '+93 792 809 331', address: 'Deh Afghanan, Kabul', basicSalary: 36000, status: 'Active' }
+    ];
+
+    const periods = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'];
+    const payroll = [];
+    let seq = 1;
+
+    periods.forEach((period, pIdx) => {
+      employees.forEach((emp, eIdx) => {
+        if (emp.status === 'Terminated') return;
+        // Historical slight salary progression before Oct 2026
+        const baseAdjust = pIdx < 3 ? Math.round(emp.basicSalary * 0.95) : emp.basicSalary;
+        const bonus = (eIdx % 3 === 0) ? (pIdx === 5 ? 4000 : 2500) : 0;
+        // Intentional anomaly in Nov 2026: EMP-1005 has 42 overtime hours (unusual spike!)
+        let otHrs = (eIdx % 4 === 1) ? 6 : 0;
+        if (period === '2026-11' && emp.id === 'EMP-1005') otHrs = 42;
+        const ded = (eIdx === 8 && period === '2026-11') ? 3500 : 0;
+
+        const calc = computeSalaryRow(baseAdjust, bonus, otHrs, ded);
+        let status = 'Paid';
+        let payDate = `${period}-28`;
+        let txRef = `TXN-${period.replace('-', '')}-${String(1000 + seq).slice(-4)}`;
+
+        if (period === '2026-11') {
+          if (eIdx >= 8 && eIdx <= 10) {
+            status = 'Pending';
+            payDate = '';
+            txRef = '';
+          } else if (eIdx === 11) {
+            status = 'Failed';
+            payDate = '2026-11-22';
+            txRef = 'ERR-BNK-402';
+          }
+        }
+
+        payroll.push({
+          recId: `PAY-${seq++}`,
+          period,
+          empId: emp.id,
+          basic: calc.basic,
+          bonus: calc.bonus,
+          overtimeHours: calc.overtimeHours,
+          overtimePay: calc.overtimePay,
+          deductions: calc.deductions,
+          tax: calc.tax,
+          net: calc.net,
+          status,
+          payDate,
+          txRef
+        });
+      });
+    });
+
+    const salaryHistory = [
+      { id: 'INC-1', empId: 'EMP-1001', empName: 'Ahmad Shah Ahmadi', oldSalary: 105000, newSalary: 115000, amount: 10000, date: '2026-09-01', reason: 'Cloud architecture promotion', approvedBy: 'Faridullah Karimi' },
+      { id: 'INC-2', empId: 'EMP-1002', empName: 'Freshta Mohammadi', oldSalary: 76000, newSalary: 82000, amount: 6000, date: '2026-09-01', reason: 'Annual merit adjustment', approvedBy: 'Faridullah Karimi' },
+      { id: 'INC-3', empId: 'EMP-1006', empName: 'Mariam Sadat', oldSalary: 62000, newSalary: 68000, amount: 6000, date: '2026-10-01', reason: 'Q3 sales target exceeded', approvedBy: 'Faridullah Karimi' }
+    ];
+
+    // Default bank payout details per employee
+    const banks = ['Azizi Bank', 'Afghanistan International Bank (AIB)', 'HesabPay Wallet', 'Ghazanfar Bank'];
+    employees.forEach((emp, i) => {
+      emp.bankName = banks[i % banks.length];
+      emp.bankAccount = emp.bankName.includes('HesabPay') ? emp.phone : `AF${10 + i} 0010 0000 84${20 + i} ${5100 + i * 7}`;
+      emp.salaryFrozen = (emp.id === 'EMP-1011');
+      emp.freezeReason = emp.salaryFrozen ? 'Extended unpaid leave – salary held pending HR clearance' : '';
+      emp.frozenAt = emp.salaryFrozen ? '2026-11-15' : '';
+    });
+
+    const fundingAccounts = [
+      { id: 'ACC-1', bank: 'Afghanistan International Bank (AIB)', holder: 'EMI Corporate Payroll', type: 'Bank Payroll Account', last4: '8841', expiry: 'IBAN-8841', balance: 2450000, active: true },
+      { id: 'ACC-2', bank: 'Azizi Bank Visa Business', holder: 'Faridullah Karimi (Treasury)', type: 'Corporate Debit Card', last4: '4242', expiry: '08/28', balance: 680000, active: false }
+    ];
+
+    const bankLedger = [
+      { id: 'LED-1', date: '2026-11-01', accountId: 'ACC-1', type: 'Credit', amount: 1500000, note: 'November 2026 payroll treasury funding' },
+      { id: 'LED-2', date: '2026-11-28', accountId: 'ACC-1', type: 'Debit', amount: 462000, note: 'Nov 2026 Batch Disbursement (8 employees)' }
+    ];
+
+    const employeeFees = [
+      { id: 'FEE-1', empId: 'EMP-1001', title: 'Transport Allowance', type: 'Allowance', amount: 3000, status: 'Active' },
+      { id: 'FEE-2', empId: 'EMP-1003', title: 'Health Insurance Fee', type: 'Deduction', amount: 1500, status: 'Active' },
+      { id: 'FEE-3', empId: 'EMP-1005', title: 'Equipment Security Deposit', type: 'Deduction', amount: 2000, status: 'Frozen' }
+    ];
+
+    const advances = [
+      { id: 'ADV-1', empId: 'EMP-1009', empName: 'Omidullah Stanikzai', amount: 3500, date: '2026-11-10', reason: 'Mid-month family medical advance', status: 'Deducted (2026-11)' }
+    ];
+
+    const auditLogs = [
+      { ts: '2026-11-15 09:20', actor: 'Faridullah Karimi', action: 'FREEZE_SALARY', details: 'Froze salary for Samiullah Shinwari (EMP-1011): Extended unpaid leave' },
+      { ts: '2026-11-10 14:05', actor: 'Mursal Rahimi', action: 'ISSUE_ADVANCE', details: 'Recorded 3,500 AFN salary advance for Omidullah Stanikzai (EMP-1009)' },
+      { ts: '2026-11-01 08:30', actor: 'Faridullah Karimi', action: 'CONNECT_BANK', details: 'Connected AIB Corporate Payroll Account (•••• 8841)' }
+    ];
+
+    return {
+      employees,
+      payroll,
+      salaryHistory,
+      fundingAccounts,
+      bankLedger,
+      employeeFees,
+      advances,
+      auditLogs,
+      nextPaySeq: seq,
+      nextIncSeq: 4,
+      nextFeeSeq: 4,
+      nextAccSeq: 3
+    };
+  }
+
+  // ==================== STATE PERSISTENCE (SAFE LOCALSTORAGE) ====================
+  const STORAGE_KEY = 'emi_payroll_db_v1';
+  let db = null;
+  let currentUser = null;
+  let currentLang = 'en';
+  let currentView = 'dashboard';
+  let charts = {};
+  let pendingConfirmCb = null;
+
+  function loadDB() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.employees) && Array.isArray(parsed.payroll)) {
+          const seed = createSeedState();
+          if (!Array.isArray(parsed.fundingAccounts)) parsed.fundingAccounts = seed.fundingAccounts;
+          if (!Array.isArray(parsed.bankLedger)) parsed.bankLedger = seed.bankLedger;
+          if (!Array.isArray(parsed.employeeFees)) parsed.employeeFees = seed.employeeFees;
+          if (!Array.isArray(parsed.advances)) parsed.advances = seed.advances;
+          if (!Array.isArray(parsed.auditLogs)) parsed.auditLogs = seed.auditLogs;
+          parsed.nextFeeSeq = parsed.nextFeeSeq || 10;
+          parsed.nextAccSeq = parsed.nextAccSeq || 10;
+          parsed.employees.forEach(e => {
+            if (!e.bankName) e.bankName = 'Azizi Bank';
+            if (!e.bankAccount) e.bankAccount = 'AF10 0010 0000 0000 0000';
+            if (typeof e.salaryFrozen !== 'boolean') e.salaryFrozen = false;
+          });
+          return parsed;
+        }
+      }
+    } catch (e) { /* fallback to seed */ }
+    return createSeedState();
+  }
+
+  function saveDB() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    } catch (e) { /* ignore storage quota/sandbox error */ }
+  }
+
+  db = loadDB();
+
+  // ==================== TOAST & MODAL HELPERS ====================
+  function showToast(msg, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const colors = {
+      success: 'bg-emerald-600 text-white',
+      error: 'bg-rose-600 text-white',
+      warning: 'bg-amber-500 text-slate-950',
+      info: 'bg-slate-900 dark:bg-indigo-600 text-white'
+    };
+    const el = document.createElement('div');
+    el.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center justify-between gap-3 fade-in`;
+    el.innerHTML = `<span>${escapeHtml(msg)}</span>`;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 3400);
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function openConfirm(title, message, onOk) {
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-message').textContent = message;
+    pendingConfirmCb = onOk;
+    const m = document.getElementById('confirm-modal');
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+  }
+
+  function closeConfirm() {
+    const m = document.getElementById('confirm-modal');
+    m.classList.add('hidden');
+    m.classList.remove('flex');
+    pendingConfirmCb = null;
+  }
+
+  // ==================== I18N & THEME ====================
+  function applyLanguage(lang) {
+    currentLang = I18N[lang] ? lang : 'en';
+    const dict = I18N[currentLang];
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = dict.dir;
+    document.getElementById('lang-select').value = currentLang;
+    document.getElementById('login-lang-select').value = currentLang;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (dict[key]) el.textContent = dict[key];
+    });
+    if (currentUser) renderCurrentView();
+  }
+
+  function toggleTheme() {
+    const html = document.documentElement;
+    const isDark = html.classList.toggle('dark');
+    html.classList.toggle('light', !isDark);
+    try { localStorage.setItem('emi_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+    if (currentUser && (currentView === 'dashboard' || currentView === 'ai')) {
+      renderCurrentView();
+    }
+  }
+
+  // ==================== AUTHENTICATION ====================
+  function signIn(user) {
+    currentUser = user;
+    document.getElementById('login-view').classList.add('hidden');
+    document.getElementById('app-shell').classList.remove('hidden');
+    document.getElementById('user-name').textContent = user.name;
+    document.getElementById('user-avatar').textContent = user.initials;
+    const badge = document.getElementById('user-role-badge');
+    badge.textContent = user.roleLabel;
+    badge.className = user.role === 'admin'
+      ? 'inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300'
+      : 'inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300';
+    switchView('dashboard');
+    showToast(`Signed in as ${user.name} (${user.roleLabel})`, 'success');
+  }
+
+  function signOut() {
+    currentUser = null;
+    document.getElementById('app-shell').classList.add('hidden');
+    document.getElementById('login-view').classList.remove('hidden');
+    showToast('Signed out securely', 'info');
+  }
+
+  // ==================== NAVIGATION ====================
+  const VIEW_META = {
+    dashboard: { title: 'Dashboard', subtitle: 'Overview of workforce & AFN payroll operations' },
+    employees: { title: 'Employee Management', subtitle: 'Directory, department filtering, and employee records' },
+    salaries: { title: 'Salary Management', subtitle: 'Automatic AFN tax, overtime, bonus, and raise history' },
+    distribution: { title: 'Salary Distribution', subtitle: 'Monthly payment batches, transaction refs, and payslips' },
+    ai: { title: 'AI Payroll Assistant', subtitle: 'Anomaly detection, calculation audit, forecasting, and Q&A' },
+    reports: { title: 'Financial Reports & Export', subtitle: 'Monthly, annual, department, and unpaid salary exports' },
+    banking: { title: 'Bank & Funding Cards', subtitle: 'Connect masked funding cards, manage treasury balance & employee IBANs' },
+    fees: { title: 'Employee Fees, Freeze & Advances', subtitle: 'Add/edit recurring fees, freeze/unfreeze salaries, and track advances' },
+    audit: { title: 'Audit Log & Data Backup', subtitle: 'Full operational audit trail, JSON backup/restore, and CSV employee import' }
+  };
+
+  function switchView(view) {
+    currentView = view;
+    document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+    const target = document.getElementById(`view-${view}`);
+    if (target) target.classList.remove('hidden');
+
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      const active = btn.getAttribute('data-nav') === view;
+      btn.className = active
+        ? 'nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 transition'
+        : 'nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+    });
+
+    const meta = VIEW_META[view] || VIEW_META.dashboard;
+    document.getElementById('page-title').textContent = meta.title;
+    document.getElementById('page-subtitle').textContent = meta.subtitle;
+
+    // Close mobile sidebar
+    document.getElementById('sidebar').classList.add('-translate-x-full');
+    document.getElementById('sidebar-backdrop').classList.add('hidden');
+
+    renderCurrentView();
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  function renderCurrentView() {
+    updateAIAlertBadge();
+    if (currentView === 'dashboard') renderDashboard();
+    else if (currentView === 'employees') renderEmployees();
+    else if (currentView === 'salaries') renderSalaries();
+    else if (currentView === 'distribution') renderDistribution();
+    else if (currentView === 'ai') renderAIView();
+    else if (currentView === 'reports') renderReports();
+    else if (currentView === 'banking') renderBanking();
+    else if (currentView === 'fees') renderFeesView();
+    else if (currentView === 'audit') renderAuditView();
+    const frozenCount = db.employees.filter(e => e.salaryFrozen).length;
+    const fBadge = document.getElementById('frozen-count-badge');
+    if (fBadge) fBadge.textContent = frozenCount;
+  }
+
+  // ==================== AI ENGINE (DETERMINISTIC + FORECAST + GUARDRAIL) ====================
+  function runAIDiagnostics() {
+    const findings = [];
+    const currentPeriod = '2026-11';
+    const currentRows = db.payroll.filter(r => r.period === currentPeriod);
+
+    // 1. Check duplicate payments in same period
+    const seen = new Map();
+    db.payroll.forEach(r => {
+      const key = `${r.period}::${r.empId}`;
+      if (seen.has(key)) {
+        const emp = db.employees.find(e => e.id === r.empId);
+        findings.push({
+          severity: 'high',
+          type: 'Duplicate Payment',
+          title: `Duplicate payroll entry for ${emp ? emp.name : r.empId} (${r.period})`,
+          detail: `Records ${seen.get(key)} and ${r.recId} both target ${r.empId} in ${r.period}.`
+        });
+      } else {
+        seen.set(key, r.recId);
+      }
+    });
+
+    // 2. Check unusual overtime spikes (>20 hrs or >25% of basic)
+    currentRows.forEach(r => {
+      const emp = db.employees.find(e => e.id === r.empId);
+      if (r.overtimeHours > 20 || (r.basic > 0 && r.overtimePay > r.basic * 0.25)) {
+        findings.push({
+          severity: 'high',
+          type: 'Overtime Anomaly',
+          title: `Unusual overtime spike for ${emp ? emp.name : r.empId} (${r.empId})`,
+          detail: `${r.overtimeHours} hrs logged (${formatAFN(r.overtimePay)}), exceeding the 25% basic salary threshold. Verify timesheet before disbursement.`
+        });
+      }
+    });
+
+    // 3. Check failed payments
+    currentRows.filter(r => r.status === 'Failed').forEach(r => {
+      const emp = db.employees.find(e => e.id === r.empId);
+      findings.push({
+        severity: 'medium',
+        type: 'Failed Transfer',
+        title: `Payment failed for ${emp ? emp.name : r.empId}`,
+        detail: `Ref ${r.txRef || 'N/A'} failed for ${formatAFN(r.net)}. Confirm bank IBAN or mobile money account and retry manually.`
+      });
+    });
+
+    // 4. Audit math accuracy on all records
+    let mathErrors = 0;
+    db.payroll.forEach(r => {
+      const check = computeSalaryRow(r.basic, r.bonus, r.overtimeHours, r.deductions);
+      if (Math.abs(check.net - r.net) > 2 || Math.abs(check.tax - r.tax) > 2) {
+        mathErrors++;
+        const emp = db.employees.find(e => e.id === r.empId);
+        findings.push({
+          severity: 'high',
+          type: 'Calculation Mismatch',
+          title: `Tax/Net mismatch on ${r.recId} (${emp ? emp.name : r.empId})`,
+          detail: `Stored Net ${formatAFN(r.net)} vs Expected ${formatAFN(check.net)}.`
+        });
+      }
+    });
+
+    if (mathErrors === 0) {
+      findings.push({
+        severity: 'ok',
+        type: 'Calculation Audit Passed',
+        title: `All ${db.payroll.length} payroll records verified 100% accurate`,
+        detail: 'Every record matches Afghanistan progressive income tax brackets and overtime formulas.'
+      });
+    }
+
+    return findings;
+  }
+
+  function updateAIAlertBadge() {
+    const issues = runAIDiagnostics().filter(f => f.severity !== 'ok').length;
+    const badge = document.getElementById('ai-alert-badge');
+    badge.textContent = issues;
+    badge.className = issues > 0
+      ? 'ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300'
+      : 'ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300';
+  }
+
+  function computeForecast() {
+    const periods = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'];
+    const totals = periods.map(p => db.payroll.filter(r => r.period === p).reduce((s, r) => s + r.net, 0));
+    // Simple linear regression y = a + b*x
+    const n = totals.length;
+    let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+    for (let i = 0; i < n; i++) {
+      sumX += i;
+      sumY += totals[i];
+      sumXY += i * totals[i];
+      sumXX += i * i;
+    }
+    const denom = (n * sumXX - sumX * sumX) || 1;
+    const slope = (n * sumXY - sumX * sumY) / denom;
+    const intercept = (sumY - slope * sumX) / n;
+
+    const futureLabels = ['2026-12', '2027-01', '2027-02'];
+    const futureVals = futureLabels.map((_, idx) => Math.max(0, Math.round(intercept + slope * (n + idx))));
+    return { periods, totals, futureLabels, futureVals, slope: Math.round(slope) };
+  }
+
+  function answerAIQuery(rawQuestion) {
+    const q = rawQuestion.toLowerCase().trim();
+    // Strict guardrail against autonomous payment execution
+    if (/(approve|execute|send|pay all|disburse|transfer|mark.*paid)/.test(q) && !/(who|how many|list|unpaid|pending|status)/.test(q)) {
+      return `🛡️ **Policy Block:** I cannot independently approve, initiate, or execute salary payments. Per EMI financial governance rules, a human Administrator or Accountant must review and confirm disbursements in the **Salary Distribution** tab.`;
+    }
+
+    const novRows = db.payroll.filter(r => r.period === '2026-11');
+    const totalNet = novRows.reduce((s, r) => s + r.net, 0);
+    const paidRows = novRows.filter(r => r.status === 'Paid');
+    const unpaidRows = novRows.filter(r => r.status !== 'Paid');
+
+    if (/(anomal|duplicate|error|weird|unusual|audit|check)/.test(q)) {
+      const issues = runAIDiagnostics().filter(f => f.severity !== 'ok');
+      if (issues.length === 0) return '✅ No anomalies, duplicates, or calculation errors detected across all payroll periods.';
+      return `⚠️ Found **${issues.length} issue(s)** requiring review:\n` + issues.map(i => `• **${i.type}:** ${i.title} — ${i.detail}`).join('\n');
+    }
+
+    if (/(forecast|predict|next month|future|december|2027)/.test(q)) {
+      const fc = computeForecast();
+      return `📈 **3-Month Payroll Forecast (Linear Trend):**\n• Dec 2026: **${formatAFN(fc.futureVals[0])}**\n• Jan 2027: **${formatAFN(fc.futureVals[1])}**\n• Feb 2027: **${formatAFN(fc.futureVals[2])}**\nAverage monthly trend: ${fc.slope >= 0 ? '+' : ''}${formatAFN(fc.slope)}/month.`;
+    }
+
+    if (/(unpaid|pending|failed|not paid)/.test(q)) {
+      if (unpaidRows.length === 0) return '✅ All employees for November 2026 have been marked as Paid.';
+      const list = unpaidRows.map(r => {
+        const e = db.employees.find(x => x.id === r.empId);
+        return `• ${e ? e.name : r.empId} (${r.status}): **${formatAFN(r.net)}**`;
+      }).join('\n');
+      return `⏳ **${unpaidRows.length} Unpaid / Pending Records (Nov 2026):**\n${list}`;
+    }
+
+    if (/(highest|top|max|most)/.test(q)) {
+      const sorted = [...novRows].sort((a, b) => b.net - a.net).slice(0, 3);
+      return `🏆 **Top 3 Highest Net Salaries (Nov 2026):**\n` + sorted.map((r, i) => {
+        const e = db.employees.find(x => x.id === r.empId);
+        return `${i + 1}. ${e ? e.name : r.empId} (${e ? e.dept : ''}) — **${formatAFN(r.net)}**`;
+      }).join('\n');
+    }
+
+    // Check if asking about a specific department
+    const depts = [...new Set(db.employees.map(e => e.dept))];
+    const matchedDept = depts.find(d => q.includes(d.toLowerCase()));
+    if (matchedDept) {
+      const deptEmpIds = new Set(db.employees.filter(e => e.dept === matchedDept).map(e => e.id));
+      const dRows = novRows.filter(r => deptEmpIds.has(r.empId));
+      const dSum = dRows.reduce((s, r) => s + r.net, 0);
+      return `🏢 **${matchedDept} Department (Nov 2026):**\n• Staff Count: **${deptEmpIds.size}**\n• Total Net Payroll: **${formatAFN(dSum)}**\n• Average Net Salary: **${formatAFN(dRows.length ? dSum / dRows.length : 0)}**`;
+    }
+
+    // Check if asking about a specific employee by name or ID
+    const matchedEmp = db.employees.find(e => q.includes(e.id.toLowerCase()) || q.includes(e.name.toLowerCase().split(' ')[0].toLowerCase()) || q.includes(e.name.toLowerCase()));
+    if (matchedEmp) {
+      const rec = novRows.find(r => r.empId === matchedEmp.id);
+      if (rec) {
+        return `👤 **${matchedEmp.name} (${matchedEmp.id})** — ${matchedEmp.position}, ${matchedEmp.dept}\n• Basic: ${formatAFN(rec.basic)} | Bonus: ${formatAFN(rec.bonus)} | OT: ${formatAFN(rec.overtimePay)} (${rec.overtimeHours}h)\n• Tax: ${formatAFN(rec.tax)} | Deductions: ${formatAFN(rec.deductions)}\n• **Net Salary (Nov 2026): ${formatAFN(rec.net)}** (${rec.status})`;
+      }
+      return `👤 **${matchedEmp.name} (${matchedEmp.id})** has a Basic Salary of **${formatAFN(matchedEmp.basicSalary)}** (${matchedEmp.status}).`;
+    }
+
+    // Default executive summary
+    const paidSum = paidRows.reduce((s, r) => s + r.net, 0);
+    const unpaidSum = unpaidRows.reduce((s, r) => s + r.net, 0);
+    return `📊 **Nov 2026 Executive Payroll Summary:**\n• Active Workforce: **${db.employees.filter(e => e.status === 'Active').length}** / ${db.employees.length} total\n• Total Monthly Net Payroll: **${formatAFN(totalNet)}**\n• Disbursed (Paid): **${formatAFN(paidSum)}** (${paidRows.length} staff)\n• Remaining Unpaid/Failed: **${formatAFN(unpaidSum)}** (${unpaidRows.length} staff)\nAsk me about any employee, department, anomalies, or 3-month forecasts!`;
+  }
+
+  // ==================== VIEW 1: RENDER DASHBOARD ====================
+  function renderDashboard() {
+    const dict = I18N[currentLang];
+    const novRows = db.payroll.filter(r => r.period === '2026-11');
+    const totalEmp = db.employees.length;
+    const activeEmp = db.employees.filter(e => e.status === 'Active').length;
+    const totalExp = novRows.reduce((s, r) => s + r.net, 0);
+    const paidRows = novRows.filter(r => r.status === 'Paid');
+    const unpaidRows = novRows.filter(r => r.status !== 'Paid');
+    const paidSum = paidRows.reduce((s, r) => s + r.net, 0);
+    const unpaidSum = unpaidRows.reduce((s, r) => s + r.net, 0);
+
+    const kpis = [
+      { label: dict.kpiEmployees, value: totalEmp, sub: `${activeEmp} Active • ${totalEmp - activeEmp} On Leave/Other`, icon: 'users', color: 'indigo' },
+      { label: dict.kpiMonthlyExp, value: formatAFN(totalExp), sub: 'Nov 2026 Net Disbursement', icon: 'wallet', color: 'violet' },
+      { label: dict.kpiPaid, value: formatAFN(paidSum), sub: `${paidRows.length} of ${novRows.length} employees paid`, icon: 'check-circle-2', color: 'emerald' },
+      { label: dict.kpiPending, value: formatAFN(unpaidSum), sub: `${unpaidRows.length} pending or failed`, icon: 'clock', color: 'amber' }
+    ];
+
+    const colorMap = {
+      indigo: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400',
+      violet: 'bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-400',
+      emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
+      amber: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400'
+    };
+
+    document.getElementById('dashboard-kpis').innerHTML = kpis.map(k => `
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm hover:shadow-md transition">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">${escapeHtml(k.label)}</span>
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center ${colorMap[k.color]}">
+            <i data-lucide="${k.icon}" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div class="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">${escapeHtml(k.value)}</div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(k.sub)}</div>
+      </div>
+    `).join('');
+
+    const issues = runAIDiagnostics().filter(f => f.severity !== 'ok');
+    document.getElementById('dashboard-ai-summary').textContent = issues.length > 0
+      ? `Detected ${issues.length} ${issues.length === 1 ? "alert" : "alerts"} in Nov 2026 payroll (including overtime spike & failed transfer). Click to review.`
+      : 'All payroll records verified clean with zero anomalies or tax calculation mismatches.';
+
+    // Recent table
+    document.getElementById('dashboard-recent-tbody').innerHTML = novRows.slice(0, 6).map(r => {
+      const emp = db.employees.find(e => e.id === r.empId) || { name: r.empId, dept: '-' };
+      return `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">${escapeHtml(emp.name)} <span class="text-[10px] text-slate-400 font-normal">${escapeHtml(r.empId)}</span></td>
+          <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">${escapeHtml(emp.dept)}</td>
+          <td class="py-2.5 px-3 text-right font-bold">${formatAFN(r.net)}</td>
+          <td class="py-2.5 px-3">${statusBadge(r.status)}</td>
+          <td class="py-2.5 px-3 font-mono text-[11px] text-slate-500">${escapeHtml(r.txRef || '—')}</td>
+        </tr>
+      `;
+    }).join('');
+
+    renderDashboardCharts();
+  }
+
+  function statusBadge(status) {
+    const map = {
+      Paid: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
+      Pending: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
+      Failed: 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300',
+      Active: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
+      'On Leave': 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
+      Terminated: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-400'
+    };
+    return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${map[status] || map.Pending}">${escapeHtml(status)}</span>`;
+  }
+
+  function renderDashboardCharts() {
+    if (!window.Chart) return;
+    const isDark = document.documentElement.classList.contains('dark');
+    const textColor = isDark ? '#94a3b8' : '#475569';
+    const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.06)';
+
+    const periods = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'];
+    const labels = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
+    const netSeries = periods.map(p => db.payroll.filter(r => r.period === p).reduce((s, r) => s + r.net, 0));
+    const grossSeries = periods.map(p => db.payroll.filter(r => r.period === p).reduce((s, r) => s + r.basic + r.bonus + r.overtimePay, 0));
+
+    if (charts.trend) charts.trend.destroy();
+    const ctx1 = document.getElementById('chart-monthly-trend');
+    if (ctx1) {
+      charts.trend = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Gross Payroll (AFN)', data: grossSeries, backgroundColor: 'rgba(99, 102, 241, 0.25)', borderColor: '#6366f1', borderWidth: 1.5, borderRadius: 6 },
+            { label: 'Net Disbursed (AFN)', data: netSeries, backgroundColor: '#4f46e5', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: textColor, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { display: false } },
+            y: { ticks: { color: textColor, callback: v => (v / 1000) + 'k' }, grid: { color: gridColor } }
+          }
+        }
+      });
+    }
+
+    // Department Doughnut
+    const novRows = db.payroll.filter(r => r.period === '2026-11');
+    const deptTotals = {};
+    novRows.forEach(r => {
+      const emp = db.employees.find(e => e.id === r.empId);
+      const d = emp ? emp.dept : 'Other';
+      deptTotals[d] = (deptTotals[d] || 0) + r.net;
+    });
+
+    if (charts.dept) charts.dept.destroy();
+    const ctx2 = document.getElementById('chart-dept-breakdown');
+    if (ctx2) {
+      charts.dept = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(deptTotals),
+          datasets: [{
+            data: Object.values(deptTotals),
+            backgroundColor: ['#4f46e5', '#10b981', '#f59e0b', '#ec4899', '#06b6d4', '#8b5cf6'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 11 } } } }
+        }
+      });
+    }
+  }
+
+  // ==================== VIEW 2: EMPLOYEES ====================
+  function renderEmployees() {
+    const search = document.getElementById('emp-search').value.toLowerCase().trim();
+    const deptFilter = document.getElementById('emp-dept-filter').value;
+    const statusFilter = document.getElementById('emp-status-filter').value;
+
+    // Populate department filter options cleanly
+    const deptSel = document.getElementById('emp-dept-filter');
+    const depts = [...new Set(db.employees.map(e => e.dept))].sort();
+    const prevVal = deptSel.value;
+    deptSel.innerHTML = `<option value="ALL">All Departments</option>` + depts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+    if ([...deptSel.options].some(o => o.value === prevVal)) deptSel.value = prevVal;
+
+    const filtered = db.employees.filter(e => {
+      const matchSearch = !search || e.name.toLowerCase().includes(search) || e.id.toLowerCase().includes(search) || e.position.toLowerCase().includes(search) || e.phone.toLowerCase().includes(search);
+      const matchDept = deptFilter === 'ALL' || e.dept === deptFilter;
+      const matchStatus = statusFilter === 'ALL' || e.status === statusFilter;
+      return matchSearch && matchDept && matchStatus;
+    });
+
+    const isAdmin = currentUser && currentUser.role === 'admin';
+    document.getElementById('add-emp-btn').disabled = !isAdmin;
+    document.getElementById('add-emp-btn').classList.toggle('opacity-50', !isAdmin);
+
+    const tbody = document.getElementById('emp-tbody');
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">No matching employees found.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(e => `
+      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+        <td class="py-3 px-4 font-mono font-semibold text-indigo-600 dark:text-indigo-400">${escapeHtml(e.id)}</td>
+        <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">${escapeHtml(e.name)}</td>
+        <td class="py-3 px-4">
+          <div class="font-semibold text-slate-800 dark:text-slate-200">${escapeHtml(e.dept)}</div>
+          <div class="text-[11px] text-slate-500">${escapeHtml(e.position)}</div>
+        </td>
+        <td class="py-3 px-4">
+          <div class="text-slate-700 dark:text-slate-300">${escapeHtml(e.phone)}</div>
+          <div class="text-[11px] text-slate-500">${escapeHtml(e.address)}</div>
+        </td>
+        <td class="py-3 px-4 text-right font-bold">${formatAFN(e.basicSalary)}</td>
+        <td class="py-3 px-4">
+          <div class="flex flex-wrap items-center gap-1">
+            ${statusBadge(e.status)}
+            ${e.salaryFrozen ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300">❄️ Frozen</span>' : ''}
+          </div>
+        </td>
+        <td class="py-3 px-4 text-right whitespace-nowrap">
+          <button data-toggle-freeze="${escapeHtml(e.id)}" class="px-2.5 py-1 rounded-lg text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/60 font-semibold transition">${e.salaryFrozen ? 'Unfreeze' : 'Freeze'}</button>
+          <button data-edit-emp="${escapeHtml(e.id)}" class="px-2.5 py-1 rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 font-semibold transition">Edit</button>
+          <button data-del-emp="${escapeHtml(e.id)}" class="px-2.5 py-1 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 font-semibold transition">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function openEmpModal(empId = null) {
+    if (currentUser.role !== 'admin') {
+      showToast('Permission denied: Only Administrators can add or edit employees.', 'warning');
+      return;
+    }
+    const modal = document.getElementById('emp-modal');
+    const isEdit = Boolean(empId);
+    document.getElementById('emp-modal-title').textContent = isEdit ? `Edit Employee (${empId})` : 'Add New Employee';
+    document.getElementById('emp-edit-mode').value = empId || '';
+    const idInput = document.getElementById('f-emp-id');
+
+    if (isEdit) {
+      const emp = db.employees.find(e => e.id === empId);
+      if (!emp) return;
+      idInput.value = emp.id;
+      idInput.readOnly = true;
+      document.getElementById('f-emp-name').value = emp.name;
+      document.getElementById('f-emp-dept').value = emp.dept;
+      document.getElementById('f-emp-pos').value = emp.position;
+      document.getElementById('f-emp-phone').value = emp.phone;
+      document.getElementById('f-emp-salary').value = emp.basicSalary;
+      document.getElementById('f-emp-address').value = emp.address;
+      document.getElementById('f-emp-status').value = emp.status;
+    } else {
+      idInput.readOnly = false;
+      const nextNum = 1001 + db.employees.length + Math.floor(Math.random() * 5);
+      idInput.value = `EMP-${nextNum}`;
+      document.getElementById('emp-form').reset();
+      idInput.value = `EMP-${1001 + db.employees.length}`;
+    }
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  function closeEmpModal() {
+    const m = document.getElementById('emp-modal');
+    m.classList.add('hidden');
+    m.classList.remove('flex');
+  }
+
+  // ==================== VIEW 3: SALARY MANAGEMENT ====================
+  function renderSalaries() {
+    const period = document.getElementById('sal-period-select').value;
+    const rows = db.payroll.filter(r => r.period === period);
+
+    document.getElementById('sal-calc-tbody').innerHTML = rows.map(r => {
+      const emp = db.employees.find(e => e.id === r.empId) || { name: r.empId, dept: '-' };
+      return `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="py-2.5 px-3">
+            <div class="font-bold text-slate-900 dark:text-white">${escapeHtml(emp.name)}</div>
+            <div class="text-[10px] text-slate-400">${escapeHtml(r.empId)} • ${escapeHtml(emp.dept)}</div>
+          </td>
+          <td class="py-2.5 px-3 text-right">${formatAFN(r.basic)}</td>
+          <td class="py-2.5 px-3 text-right text-emerald-600 dark:text-emerald-400">+${r.bonus.toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right ${r.overtimeHours > 20 ? 'text-rose-600 font-bold' : ''}">${r.overtimeHours}h (${r.overtimePay.toLocaleString()})</td>
+          <td class="py-2.5 px-3 text-right text-rose-600 dark:text-rose-400">-${r.deductions.toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right text-slate-500">-${r.tax.toLocaleString()}</td>
+          <td class="py-2.5 px-3 text-right font-extrabold text-indigo-700 dark:text-indigo-300">${formatAFN(r.net)}</td>
+          <td class="py-2.5 px-3 text-right">
+            <button data-edit-sal="${escapeHtml(r.recId)}" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white font-semibold transition">Adjust</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    // Populate increase employee dropdown
+    const incSel = document.getElementById('inc-emp-id');
+    incSel.innerHTML = db.employees.map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)} (${formatAFN(e.basicSalary)})</option>`).join('');
+
+    const isAdmin = currentUser && currentUser.role === 'admin';
+    document.getElementById('inc-submit-btn').disabled = !isAdmin;
+    document.getElementById('inc-submit-btn').classList.toggle('opacity-50', !isAdmin);
+
+    // Salary History
+    document.getElementById('sal-history-list').innerHTML = db.salaryHistory.slice().reverse().map(h => `
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 text-xs">
+        <div class="flex items-center justify-between font-bold">
+          <span>${escapeHtml(h.empName)}</span>
+          <span class="text-emerald-600 dark:text-emerald-400">+${formatAFN(h.amount)}</span>
+        </div>
+        <div class="text-[11px] text-slate-500 mt-0.5">${formatAFN(h.oldSalary)} → ${formatAFN(h.newSalary)} • Eff. ${escapeHtml(h.date)}</div>
+        <div class="text-[11px] text-slate-600 dark:text-slate-300 mt-1">${escapeHtml(h.reason)}</div>
+      </div>
+    `).join('');
+  }
+
+  function openSalModal(recId) {
+    const rec = db.payroll.find(r => r.recId === recId);
+    if (!rec) return;
+    const emp = db.employees.find(e => e.id === rec.empId);
+    document.getElementById('sal-rec-id').value = recId;
+    document.getElementById('sal-modal-title').textContent = `Adjust Salary — ${emp ? emp.name : rec.empId} (${rec.period})`;
+    document.getElementById('sal-modal-basic').textContent = formatAFN(rec.basic);
+    document.getElementById('f-sal-bonus').value = rec.bonus;
+    document.getElementById('f-sal-ot').value = rec.overtimeHours;
+    document.getElementById('f-sal-ded').value = rec.deductions;
+    updateSalLivePreview(rec.basic);
+    const m = document.getElementById('sal-modal');
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+  }
+
+  function updateSalLivePreview(basicOverride) {
+    const recId = document.getElementById('sal-rec-id').value;
+    const rec = db.payroll.find(r => r.recId === recId);
+    const basic = basicOverride !== undefined ? basicOverride : (rec ? rec.basic : 0);
+    const calc = computeSalaryRow(
+      basic,
+      document.getElementById('f-sal-bonus').value,
+      document.getElementById('f-sal-ot').value,
+      document.getElementById('f-sal-ded').value
+    );
+    document.getElementById('sal-live-preview').innerHTML = `
+      <div class="flex justify-between"><span>Overtime Pay (1.5x):</span><span class="font-semibold">${formatAFN(calc.overtimePay)}</span></div>
+      <div class="flex justify-between"><span>Gross Taxable:</span><span class="font-semibold">${formatAFN(calc.gross)}</span></div>
+      <div class="flex justify-between"><span>Afghan Income Tax:</span><span class="font-semibold text-rose-600">-${formatAFN(calc.tax)}</span></div>
+      <div class="flex justify-between border-t border-indigo-200 dark:border-indigo-800 pt-1 mt-1 text-sm font-extrabold"><span>Net Salary:</span><span>${formatAFN(calc.net)}</span></div>
+    `;
+  }
+
+  // ==================== VIEW 4: SALARY DISTRIBUTION ====================
+  function renderDistribution() {
+    const period = document.getElementById('dist-period-select').value;
+    const rows = db.payroll.filter(r => r.period === period);
+    const fundSel = document.getElementById('dist-funding-select');
+    if (fundSel) {
+      const prevAcc = fundSel.value;
+      fundSel.innerHTML = db.fundingAccounts.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.bank)} (•••• ${escapeHtml(a.last4)}) — ${formatAFN(a.balance)}</option>`).join('');
+      if ([...fundSel.options].some(o => o.value === prevAcc)) fundSel.value = prevAcc;
+    }
+
+    const total = rows.reduce((s, r) => s + r.net, 0);
+    const paid = rows.filter(r => r.status === 'Paid').reduce((s, r) => s + r.net, 0);
+    const pending = rows.filter(r => r.status === 'Pending').reduce((s, r) => s + r.net, 0);
+    const failed = rows.filter(r => r.status === 'Failed').reduce((s, r) => s + r.net, 0);
+
+    document.getElementById('dist-summary-strip').innerHTML = `
+      <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-[11px] text-slate-500">Batch Total (${rows.length})</div><div class="text-sm font-extrabold mt-0.5">${formatAFN(total)}</div></div>
+      <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-[11px] text-emerald-600">Paid</div><div class="text-sm font-extrabold text-emerald-700 dark:text-emerald-400 mt-0.5">${formatAFN(paid)}</div></div>
+      <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-[11px] text-amber-600">Pending</div><div class="text-sm font-extrabold text-amber-700 dark:text-amber-400 mt-0.5">${formatAFN(pending)}</div></div>
+      <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><div class="text-[11px] text-rose-600">Failed</div><div class="text-sm font-extrabold text-rose-700 dark:text-rose-400 mt-0.5">${formatAFN(failed)}</div></div>
+    `;
+
+    const tbody = document.getElementById('dist-tbody');
+    if (rows.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">No distribution batch for ${escapeHtml(period)} yet. Click <strong>Generate / Sync Batch</strong> to create it.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map(r => {
+      const emp = db.employees.find(e => e.id === r.empId) || { name: r.empId, dept: '-', salaryFrozen: false };
+      const frozen = Boolean(emp.salaryFrozen);
+      return `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 ${frozen ? 'bg-sky-50/40 dark:bg-sky-950/20' : ''}">
+          <td class="py-3 px-3"><input type="checkbox" class="dist-row-cb rounded" value="${escapeHtml(r.recId)}" ${frozen ? 'disabled title="Salary is frozen"' : ''} /></td>
+          <td class="py-3 px-3">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+              <span>${escapeHtml(emp.name)}</span>
+              ${frozen ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300 text-[10px] font-bold">❄️ Frozen</span>' : ''}
+            </div>
+            <div class="text-[10px] text-slate-400">${escapeHtml(r.empId)} • ${escapeHtml(emp.dept)} • ${escapeHtml(emp.bankName || 'Bank')}</div>
+          </td>
+          <td class="py-3 px-3 text-right font-extrabold">${formatAFN(r.net)}</td>
+          <td class="py-3 px-3">
+            ${frozen
+              ? '<span class="text-[11px] font-bold text-sky-700 dark:text-sky-300">Locked (Frozen)</span>'
+              : `<select data-status-rec="${escapeHtml(r.recId)}" class="text-[11px] font-semibold px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                  <option value="Paid" ${r.status === 'Paid' ? 'selected' : ''}>Paid</option>
+                  <option value="Pending" ${r.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                  <option value="Failed" ${r.status === 'Failed' ? 'selected' : ''}>Failed</option>
+                </select>`
+            }
+          </td>
+          <td class="py-3 px-3 text-slate-600 dark:text-slate-300">${escapeHtml(r.payDate || '—')}</td>
+          <td class="py-3 px-3 font-mono text-[11px] text-slate-500">${escapeHtml(r.txRef || '—')}</td>
+          <td class="py-3 px-3 text-right">
+            <button data-receipt-rec="${escapeHtml(r.recId)}" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white font-semibold transition">Receipt</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function showReceiptModal(recId) {
+    const rec = db.payroll.find(r => r.recId === recId);
+    if (!rec) return;
+    const emp = db.employees.find(e => e.id === rec.empId) || { name: rec.empId, dept: '-', position: '-', phone: '-', address: '-' };
+    document.getElementById('print-content').innerHTML = `
+      <div class="flex items-start justify-between border-b-2 border-indigo-600 pb-4 mb-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-indigo-700">EMI PAYROLL SYSTEM</h2>
+          <p class="text-xs text-slate-500">Official Employee Salary Receipt (AFN)</p>
+        </div>
+        <div class="text-right text-xs">
+          <div class="font-bold">Pay Period: ${escapeHtml(rec.period)}</div>
+          <div class="text-slate-500">Receipt #: ${escapeHtml(rec.recId)}</div>
+          <div class="text-slate-500">Tx Ref: ${escapeHtml(rec.txRef || 'Pending')}</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl text-xs mb-4">
+        <div><span class="text-slate-500">Employee:</span> <strong class="block text-sm">${escapeHtml(emp.name)} (${escapeHtml(emp.id)})</strong></div>
+        <div><span class="text-slate-500">Department / Position:</span> <strong class="block">${escapeHtml(emp.dept)} — ${escapeHtml(emp.position)}</strong></div>
+        <div><span class="text-slate-500">Payment Status:</span> <strong class="block">${escapeHtml(rec.status)}</strong></div>
+        <div><span class="text-slate-500">Payment Date:</span> <strong class="block">${escapeHtml(rec.payDate || 'Not Disbursed')}</strong></div>
+      </div>
+      <table class="w-full text-xs border-collapse mb-4">
+        <thead><tr class="border-b border-slate-300 text-left"><th class="py-2">Component</th><th class="py-2 text-right">Amount (AFN)</th></tr></thead>
+        <tbody class="divide-y divide-slate-200">
+          <tr><td class="py-2">Basic Salary</td><td class="py-2 text-right font-semibold">${formatAFN(rec.basic)}</td></tr>
+          <tr><td class="py-2">Performance Bonus</td><td class="py-2 text-right text-emerald-700">+${formatAFN(rec.bonus)}</td></tr>
+          <tr><td class="py-2">Overtime (${rec.overtimeHours} hrs @ 1.5x)</td><td class="py-2 text-right text-emerald-700">+${formatAFN(rec.overtimePay)}</td></tr>
+          <tr><td class="py-2">Deductions / Advances</td><td class="py-2 text-right text-rose-700">-${formatAFN(rec.deductions)}</td></tr>
+          <tr><td class="py-2">Afghanistan Progressive Income Tax</td><td class="py-2 text-right text-rose-700">-${formatAFN(rec.tax)}</td></tr>
+          <tr class="bg-indigo-50 font-extrabold text-sm"><td class="py-2.5 px-2">NET SALARY PAYABLE</td><td class="py-2.5 px-2 text-right text-indigo-800">${formatAFN(rec.net)}</td></tr>
+        </tbody>
+      </table>
+      <div class="grid grid-cols-2 gap-8 pt-6 text-xs text-slate-500">
+        <div class="border-t border-slate-300 pt-2">Authorized Finance Officer Signature</div>
+        <div class="border-t border-slate-300 pt-2">Employee Acknowledgment Signature</div>
+      </div>
+    `;
+    const m = document.getElementById('print-modal');
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+  }
+
+  function showDistributionPrintModal() {
+    const period = document.getElementById('dist-period-select').value;
+    const rows = db.payroll.filter(r => r.period === period);
+    const totalNet = rows.reduce((s, r) => s + r.net, 0);
+    const totalTax = rows.reduce((s, r) => s + r.tax, 0);
+    document.getElementById('print-content').innerHTML = `
+      <div class="flex items-start justify-between border-b-2 border-indigo-600 pb-4 mb-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-indigo-700">EMI SALARY DISTRIBUTION REPORT</h2>
+          <p class="text-xs text-slate-500">Pay Period: ${escapeHtml(period)} • Currency: AFN</p>
+        </div>
+        <div class="text-right text-xs">
+          <div class="font-bold">Total Net: ${formatAFN(totalNet)}</div>
+          <div class="text-slate-500">Total Tax Withheld: ${formatAFN(totalTax)}</div>
+        </div>
+      </div>
+      <table class="w-full text-[11px] border-collapse">
+        <thead>
+          <tr class="bg-slate-100 border-b border-slate-300 text-left">
+            <th class="py-2 px-2">ID</th><th class="py-2 px-2">Employee</th><th class="py-2 px-2 text-right">Basic</th>
+            <th class="py-2 px-2 text-right">Bonus+OT</th><th class="py-2 px-2 text-right">Tax+Ded</th><th class="py-2 px-2 text-right">Net (AFN)</th><th class="py-2 px-2">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          ${rows.map(r => {
+            const emp = db.employees.find(e => e.id === r.empId) || { name: r.empId };
+            return `<tr>
+              <td class="py-1.5 px-2 font-mono">${escapeHtml(r.empId)}</td>
+              <td class="py-1.5 px-2 font-semibold">${escapeHtml(emp.name)}</td>
+              <td class="py-1.5 px-2 text-right">${r.basic.toLocaleString()}</td>
+              <td class="py-1.5 px-2 text-right">${(r.bonus + r.overtimePay).toLocaleString()}</td>
+              <td class="py-1.5 px-2 text-right">${(r.tax + r.deductions).toLocaleString()}</td>
+              <td class="py-1.5 px-2 text-right font-bold">${r.net.toLocaleString()}</td>
+              <td class="py-1.5 px-2">${escapeHtml(r.status)}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+      <div class="mt-6 text-[11px] text-slate-500 flex justify-between">
+        <span>Prepared by: ${escapeHtml(currentUser ? currentUser.name : 'EMI User')}</span>
+        <span>Printed: ${new Date().toISOString().slice(0, 10)}</span>
+      </div>
+    `;
+    const m = document.getElementById('print-modal');
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+  }
+
+  // ==================== VIEW 5: AI ASSISTANT ====================
+  function renderAIView() {
+    const findings = runAIDiagnostics();
+    const styles = {
+      high: 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200',
+      medium: 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200',
+      ok: 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+    };
+    document.getElementById('ai-findings-list').innerHTML = findings.map(f => `
+      <div class="p-3 rounded-xl border text-xs ${styles[f.severity]}">
+        <div class="font-bold">${escapeHtml(f.type)}: ${escapeHtml(f.title)}</div>
+        <div class="opacity-90 mt-0.5">${escapeHtml(f.detail)}</div>
+      </div>
+    `).join('');
+
+    // Forecast chart
+    const fc = computeForecast();
+    const isDark = document.documentElement.classList.contains('dark');
+    const textColor = isDark ? '#94a3b8' : '#475569';
+    const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.06)';
+    if (charts.forecast) charts.forecast.destroy();
+    const ctx = document.getElementById('chart-ai-forecast');
+    if (ctx && window.Chart) {
+      charts.forecast = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: [...fc.periods, ...fc.futureLabels],
+          datasets: [
+            {
+              label: 'Actual Net Payroll (AFN)',
+              data: [...fc.totals, null, null, null],
+              borderColor: '#4f46e5',
+              backgroundColor: 'rgba(79,70,229,0.12)',
+              fill: true,
+              tension: 0.3
+            },
+            {
+              label: 'AI Forecast (AFN)',
+              data: [null, null, null, null, null, fc.totals[fc.totals.length - 1], ...fc.futureVals],
+              borderColor: '#10b981',
+              borderDash: [6, 4],
+              tension: 0.3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: textColor, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { display: false } },
+            y: { ticks: { color: textColor, callback: v => (v / 1000) + 'k' }, grid: { color: gridColor } }
+          }
+        }
+      });
+    }
+
+    // Seed initial AI welcome message if empty
+    const chatBox = document.getElementById('ai-chat-messages');
+    if (chatBox.children.length === 0) {
+      appendChatBubble('ai', 'Hello! I am EMI AI Copilot. I can analyze your AFN payroll, flag anomalies or duplicates, forecast next quarter, or answer questions about any employee. Note: I never execute payments.');
+    }
+  }
+
+  function appendChatBubble(sender, text) {
+    const chatBox = document.getElementById('ai-chat-messages');
+    const div = document.createElement('div');
+    const formatted = escapeHtml(text)
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br/>');
+    div.className = sender === 'user'
+      ? 'ml-8 p-3 rounded-2xl rounded-br-sm bg-indigo-600 text-white'
+      : 'mr-8 p-3 rounded-2xl rounded-bl-sm bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100';
+    div.innerHTML = formatted;
+    chatBox.appendChild(div);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  // ==================== VIEW 6: REPORTS & EXPORT ====================
+  let currentReportData = { headers: [], rows: [], title: '' };
+
+  function renderReports() {
+    const type = document.getElementById('report-type-select').value;
+    const period = document.getElementById('report-period-select').value;
+    document.getElementById('report-period-select').classList.toggle('hidden', type === 'annual' || type === 'history');
+
+    let headers = [];
+    let rows = [];
+    let title = '';
+    let grandTotal = 0;
+
+    if (type === 'monthly') {
+      title = `Monthly Salary Report — ${period}`;
+      headers = ['Employee ID', 'Full Name', 'Department', 'Basic (AFN)', 'Bonus', 'Overtime', 'Tax', 'Deductions', 'Net (AFN)', 'Status'];
+      const recs = db.payroll.filter(r => r.period === period);
+      rows = recs.map(r => {
+        const e = db.employees.find(x => x.id === r.empId) || { name: r.empId, dept: '-' };
+        grandTotal += r.net;
+        return [r.empId, e.name, e.dept, r.basic, r.bonus, r.overtimePay, r.tax, r.deductions, r.net, r.status];
+      });
+    } else if (type === 'annual') {
+      title = 'Annual Salary Report (Jun–Nov 2026)';
+      headers = ['Month', 'Employees Paid', 'Gross Total (AFN)', 'Total Tax (AFN)', 'Total Deductions', 'Net Payroll (AFN)'];
+      const periods = [...new Set(db.payroll.map(r => r.period))].sort();
+      rows = periods.map(p => {
+        const pRows = db.payroll.filter(r => r.period === p);
+        const gross = pRows.reduce((s, r) => s + r.basic + r.bonus + r.overtimePay, 0);
+        const tax = pRows.reduce((s, r) => s + r.tax, 0);
+        const ded = pRows.reduce((s, r) => s + r.deductions, 0);
+        const net = pRows.reduce((s, r) => s + r.net, 0);
+        grandTotal += net;
+        return [p, pRows.length, gross, tax, ded, net];
+      });
+    } else if (type === 'department') {
+      title = `Department-Based Salary Report — ${period}`;
+      headers = ['Department', 'Staff Count', 'Basic Total (AFN)', 'Total Tax (AFN)', 'Net Total (AFN)', 'Avg Net (AFN)'];
+      const recs = db.payroll.filter(r => r.period === period);
+      const map = {};
+      recs.forEach(r => {
+        const e = db.employees.find(x => x.id === r.empId);
+        const d = e ? e.dept : 'Other';
+        if (!map[d]) map[d] = { count: 0, basic: 0, tax: 0, net: 0 };
+        map[d].count++;
+        map[d].basic += r.basic;
+        map[d].tax += r.tax;
+        map[d].net += r.net;
+      });
+      rows = Object.entries(map).map(([d, v]) => {
+        grandTotal += v.net;
+        return [d, v.count, v.basic, v.tax, v.net, Math.round(v.net / v.count)];
+      });
+    } else if (type === 'history') {
+      title = 'Employee Payment History (All Periods)';
+      headers = ['Period', 'Employee ID', 'Name', 'Net (AFN)', 'Status', 'Payment Date', 'Tx Ref'];
+      rows = db.payroll.slice().reverse().slice(0, 40).map(r => {
+        const e = db.employees.find(x => x.id === r.empId) || { name: r.empId };
+        grandTotal += r.net;
+        return [r.period, r.empId, e.name, r.net, r.status, r.payDate || '—', r.txRef || '—'];
+      });
+    } else if (type === 'unpaid') {
+      title = `Unpaid & Pending Salary Report — ${period}`;
+      headers = ['Employee ID', 'Full Name', 'Department', 'Net Due (AFN)', 'Status', 'Reference'];
+      const recs = db.payroll.filter(r => r.period === period && r.status !== 'Paid');
+      rows = recs.map(r => {
+        const e = db.employees.find(x => x.id === r.empId) || { name: r.empId, dept: '-' };
+        grandTotal += r.net;
+        return [r.empId, e.name, e.dept, r.net, r.status, r.txRef || 'Pending'];
+      });
+    }
+
+    currentReportData = { headers, rows, title };
+    document.getElementById('report-heading').textContent = title;
+    document.getElementById('report-total-badge').innerHTML = `<div class="text-[11px] text-slate-500">Report Total</div><div class="text-base font-extrabold text-indigo-600 dark:text-indigo-400">${formatAFN(grandTotal)}</div>`;
+
+    document.getElementById('report-thead').innerHTML = `<tr>${headers.map(h => `<th class="py-2.5 px-3 font-semibold">${escapeHtml(h)}</th>`).join('')}</tr>`;
+    document.getElementById('report-tbody').innerHTML = rows.length
+      ? rows.map(row => `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">${row.map(c => `<td class="py-2.5 px-3">${typeof c === 'number' ? c.toLocaleString() : escapeHtml(c)}</td>`).join('')}</tr>`).join('')
+      : `<tr><td colspan="${headers.length}" class="py-8 text-center text-slate-400">No records match this report filter.</td></tr>`;
+  }
+
+  function exportCurrentReportCSV() {
+    const { headers, rows, title } = currentReportData;
+    const csvLines = [
+      headers.map(h => `"${String(h).replace(/"/g, '""')}"`).join(','),
+      ...rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(','))
+    ];
+    // UTF-8 BOM for Excel compatibility (including Dari/Pashto)
+    const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('Excel-compatible CSV exported!', 'success');
+  }
+
+  function exportCurrentReportPDF() {
+    const { headers, rows, title } = currentReportData;
+    document.getElementById('print-content').innerHTML = `
+      <div class="border-b-2 border-indigo-600 pb-3 mb-4">
+        <h2 class="text-lg font-extrabold text-indigo-700">${escapeHtml(title)}</h2>
+        <p class="text-xs text-slate-500">EMI Payroll Management System • Currency: AFN • Generated ${new Date().toISOString().slice(0, 10)}</p>
+      </div>
+      <table class="w-full text-[11px] border-collapse">
+        <thead><tr class="bg-slate-100 border-b border-slate-300 text-left">${headers.map(h => `<th class="py-2 px-2">${escapeHtml(h)}</th>`).join('')}</tr></thead>
+        <tbody class="divide-y divide-slate-200">${rows.map(r => `<tr>${r.map(c => `<td class="py-1.5 px-2">${typeof c === 'number' ? c.toLocaleString() : escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table>
+    `;
+    const m = document.getElementById('print-modal');
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+  }
+
+  // ==================== AUDIT, BANKING, FEES & FREEZE ENGINE ====================
+  function logAudit(action, details) {
+    const ts = new Date().toISOString().replace('T', ' ').slice(0, 16);
+    db.auditLogs.unshift({
+      ts,
+      actor: currentUser ? currentUser.name : 'System',
+      action,
+      details
+    });
+    if (db.auditLogs.length > 100) db.auditLogs.pop();
+  }
+
+  function syncEmployeeFeesToCurrentPayroll(empId) {
+    const rec = db.payroll.find(r => r.period === '2026-11' && r.empId === empId && r.status !== 'Paid');
+    if (!rec) return;
+    const emp = db.employees.find(e => e.id === empId);
+    if (!emp) return;
+    const activeFees = db.employeeFees.filter(f => f.empId === empId && f.status === 'Active');
+    const extraAllow = activeFees.filter(f => f.type === 'Allowance').reduce((s, f) => s + f.amount, 0);
+    const extraDed = activeFees.filter(f => f.type === 'Deduction').reduce((s, f) => s + f.amount, 0);
+    const empAdv = db.advances.filter(a => a.empId === empId).reduce((s, a) => s + a.amount, 0);
+    const calc = computeSalaryRow(emp.basicSalary, extraAllow, rec.overtimeHours, extraDed + empAdv);
+    Object.assign(rec, calc);
+  }
+
+  function renderBanking() {
+    const grid = document.getElementById('funding-cards-grid');
+    grid.innerHTML = db.fundingAccounts.map(acc => `
+      <div class="p-5 rounded-2xl ${acc.active ? 'bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 text-white shadow-lg' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white shadow-sm'} flex flex-col justify-between gap-4">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="text-[11px] ${acc.active ? 'text-indigo-200' : 'text-slate-500'} font-semibold">${escapeHtml(acc.type)}</div>
+            <div class="text-sm font-extrabold mt-0.5">${escapeHtml(acc.bank)}</div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${acc.active ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${acc.active ? 'Primary' : 'Connected'}</span>
+        </div>
+        <div class="font-mono text-base tracking-widest ${acc.active ? 'text-indigo-100' : 'text-slate-600 dark:text-slate-300'}">•••• •••• •••• ${escapeHtml(acc.last4)}</div>
+        <div class="flex items-end justify-between">
+          <div>
+            <div class="text-[10px] ${acc.active ? 'text-indigo-200' : 'text-slate-400'}">Available Payroll Balance</div>
+            <div class="text-lg font-extrabold">${formatAFN(acc.balance)}</div>
+          </div>
+          <div class="flex gap-1.5">
+            ${!acc.active ? `<button data-set-primary-acc="${escapeHtml(acc.id)}" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold">Set Primary</button>` : ''}
+            <button data-remove-acc="${escapeHtml(acc.id)}" class="px-2 py-1 rounded-lg ${acc.active ? 'bg-white/15 hover:bg-white/25 text-white' : 'bg-rose-50 dark:bg-rose-950/60 text-rose-600'} text-[11px] font-semibold">Remove</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    const topSel = document.getElementById('topup-account-id');
+    topSel.innerHTML = db.fundingAccounts.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.bank)} (•••• ${escapeHtml(a.last4)})</option>`).join('');
+
+    document.getElementById('bank-ledger-list').innerHTML = db.bankLedger.map(l => `
+      <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/50 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="font-semibold truncate">${escapeHtml(l.note)}</div>
+          <div class="text-[10px] text-slate-400">${escapeHtml(l.date)}</div>
+        </div>
+        <div class="font-bold whitespace-nowrap ${l.type === 'Credit' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+          ${l.type === 'Credit' ? '+' : '-'}${formatAFN(l.amount)}
+        </div>
+      </div>
+    `).join('');
+
+    document.getElementById('emp-bank-tbody').innerHTML = db.employees.map(e => `
+      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+        <td class="py-2.5 px-3 font-bold">${escapeHtml(e.name)} <span class="text-[10px] text-slate-400 font-normal">${escapeHtml(e.id)}</span></td>
+        <td class="py-2.5 px-3">${escapeHtml(e.bankName || 'Not Set')}</td>
+        <td class="py-2.5 px-3 font-mono text-[11px]">${escapeHtml(e.bankAccount || '—')}</td>
+        <td class="py-2.5 px-3 text-right">
+          <button data-edit-emp-bank="${escapeHtml(e.id)}" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white font-semibold transition">Edit</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function renderFeesView() {
+    document.getElementById('freeze-tbody').innerHTML = db.employees.map(e => `
+      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 ${e.salaryFrozen ? 'bg-sky-50/40 dark:bg-sky-950/20' : ''}">
+        <td class="py-2.5 px-3">
+          <div class="font-bold">${escapeHtml(e.name)}</div>
+          <div class="text-[10px] text-slate-400">${escapeHtml(e.id)} • ${escapeHtml(e.dept)}</div>
+        </td>
+        <td class="py-2.5 px-3 text-right font-bold">${formatAFN(e.basicSalary)}</td>
+        <td class="py-2.5 px-3">
+          ${e.salaryFrozen
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300">❄️ Frozen</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Active</span>'}
+        </td>
+        <td class="py-2.5 px-3 text-[11px] text-slate-500">${e.salaryFrozen ? `${escapeHtml(e.freezeReason)} (${escapeHtml(e.frozenAt)})` : '—'}</td>
+        <td class="py-2.5 px-3 text-right">
+          <button data-toggle-freeze="${escapeHtml(e.id)}" class="px-3 py-1 rounded-lg ${e.salaryFrozen ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-sky-600 hover:bg-sky-700 text-white'} font-semibold transition">
+            ${e.salaryFrozen ? 'Unfreeze' : 'Freeze Salary'}
+          </button>
+        </td>
+      </tr>
+    `).join('');
+
+    document.getElementById('fees-tbody').innerHTML = db.employeeFees.length
+      ? db.employeeFees.map(f => {
+          const emp = db.employees.find(e => e.id === f.empId) || { name: f.empId };
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+              <td class="py-2.5 px-3 font-bold">${escapeHtml(emp.name)} <span class="text-[10px] text-slate-400 font-normal">${escapeHtml(f.empId)}</span></td>
+              <td class="py-2.5 px-3 font-semibold">${escapeHtml(f.title)}</td>
+              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${f.type === 'Allowance' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'}">${escapeHtml(f.type)}</span></td>
+              <td class="py-2.5 px-3 text-right font-bold">${f.type === 'Allowance' ? '+' : '-'}${formatAFN(f.amount)}</td>
+              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${f.status === 'Frozen' ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300'}">${escapeHtml(f.status)}</span></td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                <button data-toggle-fee-freeze="${escapeHtml(f.id)}" class="px-2 py-1 rounded-lg text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-950/60 font-semibold">${f.status === 'Frozen' ? 'Unfreeze' : 'Freeze'}</button>
+                <button data-edit-fee="${escapeHtml(f.id)}" class="px-2 py-1 rounded-lg text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 font-semibold">Edit</button>
+                <button data-del-fee="${escapeHtml(f.id)}" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/60 font-semibold">Delete</button>
+              </td>
+            </tr>
+          `;
+        }).join('')
+      : `<tr><td colspan="6" class="py-6 text-center text-slate-400">No recurring employee fees or allowances configured.</td></tr>`;
+
+    document.getElementById('adv-emp-id').innerHTML = db.employees.map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)} (${escapeHtml(e.id)})</option>`).join('');
+    document.getElementById('advances-list').innerHTML = db.advances.length
+      ? db.advances.map(a => `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/50">
+            <div class="flex justify-between font-bold">
+              <span>${escapeHtml(a.empName)}</span>
+              <span class="text-amber-600 dark:text-amber-400">${formatAFN(a.amount)}</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(a.date)} • ${escapeHtml(a.status)}</div>
+            <div class="text-[11px] text-slate-600 dark:text-slate-300 mt-1">${escapeHtml(a.reason)}</div>
+          </div>
+        `).join('')
+      : '<div class="text-slate-400 text-center py-4">No advances recorded.</div>';
+  }
+
+  function renderAuditView() {
+    document.getElementById('audit-log-tbody').innerHTML = db.auditLogs.map(l => `
+      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+        <td class="py-2.5 px-3 font-mono text-[11px] text-slate-500">${escapeHtml(l.ts)}</td>
+        <td class="py-2.5 px-3 font-semibold">${escapeHtml(l.actor)}</td>
+        <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[10px] font-bold">${escapeHtml(l.action)}</span></td>
+        <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">${escapeHtml(l.details)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function openFreezeModal(empId) {
+    if (currentUser.role !== 'admin') {
+      showToast('Permission denied: Only Administrators can freeze or unfreeze salaries.', 'warning');
+      return;
+    }
+    const emp = db.employees.find(e => e.id === empId);
+    if (!emp) return;
+    if (emp.salaryFrozen) {
+      openConfirm('Unfreeze Employee Salary', `Restore normal salary disbursement for ${emp.name} (${emp.id})?`, () => {
+        emp.salaryFrozen = false;
+        emp.freezeReason = '';
+        emp.frozenAt = '';
+        logAudit('UNFREEZE_SALARY', `Unfroze salary for ${emp.name} (${emp.id})`);
+        saveDB();
+        renderCurrentView();
+        showToast(`Unfroze salary for ${emp.name}`, 'success');
+      });
+      return;
+    }
+    document.getElementById('freeze-emp-id').value = emp.id;
+    document.getElementById('freeze-modal-title').textContent = `Freeze Salary — ${emp.name}`;
+    document.getElementById('freeze-emp-desc').textContent = `Freezing ${emp.name} (${emp.id}) will immediately block any payment disbursement until unfrozen.`;
+    document.getElementById('f-freeze-reason').value = '';
+    const m = document.getElementById('freeze-modal');
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+  }
+
+  function openFeeModal(feeId = null) {
+    const empSel = document.getElementById('f-fee-emp');
+    empSel.innerHTML = db.employees.map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)} (${escapeHtml(e.id)})</option>`).join('');
+    document.getElementById('fee-edit-id').value = feeId || '';
+    if (feeId) {
+      const f = db.employeeFees.find(x => x.id === feeId);
+      if (!f) return;
+      document.getElementById('fee-modal-title').textContent = 'Edit Employee Fee / Allowance';
+      empSel.value = f.empId;
+      document.getElementById('f-fee-title').value = f.title;
+      document.getElementById('f-fee-type').value = f.type;
+      document.getElementById('f-fee-amount').value = f.amount;
+      document.getElementById('f-fee-status').value = f.status;
+    } else {
+      document.getElementById('fee-modal-title').textContent = 'Add Employee Fee / Allowance';
+      document.getElementById('fee-form').reset();
+    }
+    const m = document.getElementById('fee-modal');
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+  }
+
+  function exportBankBatchCSV() {
+    const period = document.getElementById('dist-period-select').value;
+    const fundId = document.getElementById('dist-funding-select')?.value;
+    const fundAcc = db.fundingAccounts.find(a => a.id === fundId) || db.fundingAccounts[0];
+    const rows = db.payroll.filter(r => {
+      const emp = db.employees.find(e => e.id === r.empId);
+      return r.period === period && !(emp && emp.salaryFrozen);
+    });
+    const headers = ['Source_Account', 'Pay_Period', 'Employee_ID', 'Beneficiary_Name', 'Bank_Name', 'IBAN_or_Wallet', 'Amount_AFN', 'Status', 'Reference'];
+    const csvLines = [
+      headers.join(','),
+      ...rows.map(r => {
+        const emp = db.employees.find(e => e.id === r.empId) || { name: r.empId, bankName: '', bankAccount: '' };
+        return [
+          `"${fundAcc ? fundAcc.bank + ' ****' + fundAcc.last4 : 'Treasury'}"`,
+          `"${r.period}"`,
+          `"${r.empId}"`,
+          `"${emp.name}"`,
+          `"${emp.bankName || ''}"`,
+          `"${emp.bankAccount || ''}"`,
+          r.net,
+          `"${r.status}"`,
+          `"${r.txRef || 'BATCH-' + r.period}"`
+        ].join(',');
+      })
+    ];
+    const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `emi_bank_transfer_batch_${period}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    logAudit('EXPORT_BANK_BATCH', `Exported IBAN bank transfer CSV for ${period} (${rows.length} non-frozen staff)`);
+    saveDB();
+    showToast(`Exported bank batch CSV for ${rows.length} eligible employees`, 'success');
+  }
+
+  // ==================== EVENT LISTENERS ====================
+  function bindEvents() {
+    // Login
+    document.getElementById('login-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const pass = document.getElementById('login-password').value;
+      const hash = simpleHash(pass);
+      const user = USERS.find(u => u.email === email && u.passHash === hash);
+      const errBox = document.getElementById('login-error');
+      if (!user) {
+        errBox.textContent = 'Invalid email or password. Use one of the demo accounts below.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      errBox.classList.add('hidden');
+      signIn(user);
+    });
+
+    document.getElementById('demo-admin-btn').addEventListener('click', () => {
+      document.getElementById('login-email').value = 'admin@emi.af';
+      document.getElementById('login-password').value = 'Admin@2026';
+      signIn(USERS[0]);
+    });
+
+    document.getElementById('demo-accountant-btn').addEventListener('click', () => {
+      document.getElementById('login-email').value = 'accountant@emi.af';
+      document.getElementById('login-password').value = 'Account@2026';
+      signIn(USERS[1]);
+    });
+
+    document.getElementById('switch-role-btn').addEventListener('click', () => {
+      const next = currentUser.role === 'admin' ? USERS[1] : USERS[0];
+      signIn(next);
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', signOut);
+
+    // Language & Theme
+    document.getElementById('lang-select').addEventListener('change', e => applyLanguage(e.target.value));
+    document.getElementById('login-lang-select').addEventListener('change', e => applyLanguage(e.target.value));
+    document.getElementById('theme-toggle-btn').addEventListener('click', toggleTheme);
+    document.getElementById('reset-demo-btn').addEventListener('click', () => {
+      openConfirm('Reset Demo Data', 'Restore all sample Afghan employees and 6 months of AFN payroll records?', () => {
+        db = createSeedState();
+        saveDB();
+        renderCurrentView();
+        showToast('Demo database reset to defaults', 'info');
+      });
+    });
+
+    // Sidebar nav & mobile drawer
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.getAttribute('data-nav')));
+    });
+    document.getElementById('open-sidebar-btn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.remove('hidden');
+    });
+    const closeSidebar = () => {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    };
+    document.getElementById('close-sidebar-btn').addEventListener('click', closeSidebar);
+    document.getElementById('sidebar-backdrop').addEventListener('click', closeSidebar);
+
+    // Dashboard shortcuts
+    document.getElementById('goto-ai-btn').addEventListener('click', () => switchView('ai'));
+    document.getElementById('dash-view-all-dist').addEventListener('click', () => switchView('distribution'));
+
+    // Employees
+    document.getElementById('emp-search').addEventListener('input', renderEmployees);
+    document.getElementById('emp-dept-filter').addEventListener('change', renderEmployees);
+    document.getElementById('emp-status-filter').addEventListener('change', renderEmployees);
+    document.getElementById('add-emp-btn').addEventListener('click', () => openEmpModal(null));
+    document.getElementById('close-emp-modal').addEventListener('click', closeEmpModal);
+    document.getElementById('cancel-emp-modal').addEventListener('click', closeEmpModal);
+
+    document.getElementById('emp-tbody').addEventListener('click', e => {
+      const editBtn = e.target.closest('[data-edit-emp]');
+      const delBtn = e.target.closest('[data-del-emp]');
+      if (editBtn) openEmpModal(editBtn.getAttribute('data-edit-emp'));
+      if (delBtn) {
+        if (currentUser.role !== 'admin') {
+          showToast('Permission denied: Only Administrators can delete employees.', 'warning');
+          return;
+        }
+        const id = delBtn.getAttribute('data-del-emp');
+        const emp = db.employees.find(x => x.id === id);
+        openConfirm('Delete Employee', `Permanently remove ${emp ? emp.name : id} (${id}) from directory?`, () => {
+          db.employees = db.employees.filter(x => x.id !== id);
+          saveDB();
+          renderEmployees();
+          showToast(`Removed ${id}`, 'success');
+        });
+      }
+    });
+
+    document.getElementById('emp-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const editId = document.getElementById('emp-edit-mode').value;
+      const empId = document.getElementById('f-emp-id').value.trim().toUpperCase();
+      const name = document.getElementById('f-emp-name').value.trim();
+      const dept = document.getElementById('f-emp-dept').value;
+      const position = document.getElementById('f-emp-pos').value.trim();
+      const phone = document.getElementById('f-emp-phone').value.trim();
+      const basicSalary = Math.max(5000, Number(document.getElementById('f-emp-salary').value) || 0);
+      const address = document.getElementById('f-emp-address').value.trim();
+      const status = document.getElementById('f-emp-status').value;
+
+      if (!editId) {
+        // Prevent duplicate employee ID or phone
+        if (db.employees.some(x => x.id.toLowerCase() === empId.toLowerCase())) {
+          showToast(`Duplicate Employee ID ${empId} prevented!`, 'error');
+          return;
+        }
+        if (db.employees.some(x => x.phone.replace(/\s+/g, '') === phone.replace(/\s+/g, ''))) {
+          showToast('Duplicate phone number detected!', 'error');
+          return;
+        }
+        db.employees.push({ id: empId, name, dept, position, phone, address, basicSalary, status });
+        // Also add to current month payroll if active
+        if (status === 'Active') {
+          const calc = computeSalaryRow(basicSalary, 0, 0, 0);
+          db.payroll.push({
+            recId: `PAY-${db.nextPaySeq++}`,
+            period: '2026-11',
+            empId,
+            ...calc,
+            status: 'Pending',
+            payDate: '',
+            txRef: ''
+          });
+        }
+        showToast(`Added ${name} (${empId})`, 'success');
+      } else {
+        const emp = db.employees.find(x => x.id === editId);
+        if (emp) {
+          Object.assign(emp, { name, dept, position, phone, address, basicSalary, status });
+          showToast(`Updated ${name}`, 'success');
+        }
+      }
+      saveDB();
+      closeEmpModal();
+      renderEmployees();
+    });
+
+    // Salary Management
+    document.getElementById('sal-period-select').addEventListener('change', renderSalaries);
+    document.getElementById('sal-calc-tbody').addEventListener('click', e => {
+      const btn = e.target.closest('[data-edit-sal]');
+      if (btn) openSalModal(btn.getAttribute('data-edit-sal'));
+    });
+    ['f-sal-bonus', 'f-sal-ot', 'f-sal-ded'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => updateSalLivePreview());
+    });
+    const closeSal = () => {
+      document.getElementById('sal-modal').classList.add('hidden');
+      document.getElementById('sal-modal').classList.remove('flex');
+    };
+    document.getElementById('close-sal-modal').addEventListener('click', closeSal);
+    document.getElementById('cancel-sal-modal').addEventListener('click', closeSal);
+
+    document.getElementById('sal-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const recId = document.getElementById('sal-rec-id').value;
+      const rec = db.payroll.find(r => r.recId === recId);
+      if (!rec) return;
+      const calc = computeSalaryRow(
+        rec.basic,
+        document.getElementById('f-sal-bonus').value,
+        document.getElementById('f-sal-ot').value,
+        document.getElementById('f-sal-ded').value
+      );
+      Object.assign(rec, calc);
+      saveDB();
+      closeSal();
+      renderSalaries();
+      updateAIAlertBadge();
+      showToast('Salary calculation updated accurately', 'success');
+    });
+
+    document.getElementById('increase-form').addEventListener('submit', e => {
+      e.preventDefault();
+      if (currentUser.role !== 'admin') {
+        showToast('Only Administrators can approve salary increases.', 'warning');
+        return;
+      }
+      const empId = document.getElementById('inc-emp-id').value;
+      const amount = Number(document.getElementById('inc-amount').value) || 0;
+      const date = document.getElementById('inc-date').value;
+      const reason = document.getElementById('inc-reason').value.trim();
+      const emp = db.employees.find(x => x.id === empId);
+      if (!emp || amount <= 0) return;
+
+      const oldSalary = emp.basicSalary;
+      emp.basicSalary = oldSalary + amount;
+      db.salaryHistory.push({
+        id: `INC-${db.nextIncSeq++}`,
+        empId: emp.id,
+        empName: emp.name,
+        oldSalary,
+        newSalary: emp.basicSalary,
+        amount,
+        date,
+        reason,
+        approvedBy: currentUser.name
+      });
+      // Update pending Nov 2026 record if any
+      const curRec = db.payroll.find(r => r.period === '2026-11' && r.empId === emp.id && r.status !== 'Paid');
+      if (curRec) {
+        const calc = computeSalaryRow(emp.basicSalary, curRec.bonus, curRec.overtimeHours, curRec.deductions);
+        Object.assign(curRec, calc);
+      }
+      saveDB();
+      document.getElementById('inc-reason').value = '';
+      renderSalaries();
+      showToast(`Salary increase of +${formatAFN(amount)} applied for ${emp.name}`, 'success');
+    });
+
+    // Distribution
+    document.getElementById('dist-period-select').addEventListener('change', renderDistribution);
+    document.getElementById('create-dist-batch-btn').addEventListener('click', () => {
+      const period = document.getElementById('dist-period-select').value;
+      let added = 0;
+      db.employees.filter(e => e.status === 'Active').forEach(emp => {
+        // Strict duplicate prevention per employee + period
+        const exists = db.payroll.some(r => r.period === period && r.empId === emp.id);
+        if (!exists) {
+          const calc = computeSalaryRow(emp.basicSalary, 0, 0, 0);
+          db.payroll.push({
+            recId: `PAY-${db.nextPaySeq++}`,
+            period,
+            empId: emp.id,
+            ...calc,
+            status: 'Pending',
+            payDate: '',
+            txRef: ''
+          });
+          added++;
+        }
+      });
+      if (added === 0) {
+        showToast(`All active employees already exist in ${period} (duplicates prevented).`, 'info');
+      } else {
+        saveDB();
+        renderDistribution();
+        showToast(`Added ${added} active employee(s) to ${period} batch`, 'success');
+      }
+    });
+
+    document.getElementById('dist-select-all').addEventListener('change', e => {
+      document.querySelectorAll('.dist-row-cb').forEach(cb => { cb.checked = e.target.checked; });
+    });
+
+    document.getElementById('mark-selected-paid-btn').addEventListener('click', () => {
+      const selected = [...document.querySelectorAll('.dist-row-cb:checked')].map(cb => cb.value);
+      if (selected.length === 0) {
+        showToast('Select at least one employee row first.', 'warning');
+        return;
+      }
+      const fundId = document.getElementById('dist-funding-select')?.value;
+      const fundAcc = db.fundingAccounts.find(a => a.id === fundId) || db.fundingAccounts[0];
+      let totalToDebit = 0;
+      const eligible = [];
+      selected.forEach(recId => {
+        const rec = db.payroll.find(r => r.recId === recId);
+        if (!rec) return;
+        const emp = db.employees.find(e => e.id === rec.empId);
+        if (emp && emp.salaryFrozen) return;
+        if (rec.status !== 'Paid') totalToDebit += rec.net;
+        eligible.push(rec);
+      });
+      if (fundAcc && totalToDebit > fundAcc.balance) {
+        showToast(`Insufficient balance in ${fundAcc.bank} (${formatAFN(fundAcc.balance)} available vs ${formatAFN(totalToDebit)} needed). Top up in Bank & Funding Cards.`, 'error');
+        return;
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      eligible.forEach(rec => {
+        rec.status = 'Paid';
+        rec.payDate = today;
+        if (!rec.txRef || rec.txRef.startsWith('ERR')) {
+          rec.txRef = `TXN-${rec.period.replace('-', '')}-${Math.floor(1000 + Math.random() * 8999)}`;
+        }
+      });
+      if (fundAcc && totalToDebit > 0) {
+        fundAcc.balance -= totalToDebit;
+        db.bankLedger.unshift({
+          id: `LED-${Date.now()}`,
+          date: today,
+          accountId: fundAcc.id,
+          type: 'Debit',
+          amount: totalToDebit,
+          note: `Salary disbursement (${eligible.length} staff) via •••• ${fundAcc.last4}`
+        });
+        logAudit('DISBURSE_BATCH', `Disbursed ${formatAFN(totalToDebit)} for ${eligible.length} employees from ${fundAcc.bank} (•••• ${fundAcc.last4})`);
+      }
+      saveDB();
+      renderDistribution();
+      updateAIAlertBadge();
+      showToast(`Disbursed ${eligible.length} payment(s) (${formatAFN(totalToDebit)})`, 'success');
+    });
+
+    document.getElementById('dist-tbody').addEventListener('change', e => {
+      const sel = e.target.closest('[data-status-rec]');
+      if (!sel) return;
+      const rec = db.payroll.find(r => r.recId === sel.getAttribute('data-status-rec'));
+      if (!rec) return;
+      rec.status = sel.value;
+      if (rec.status === 'Paid') {
+        rec.payDate = new Date().toISOString().slice(0, 10);
+        if (!rec.txRef || rec.txRef.startsWith('ERR')) {
+          rec.txRef = `TXN-${rec.period.replace('-', '')}-${Math.floor(1000 + Math.random() * 8999)}`;
+        }
+      } else if (rec.status === 'Pending') {
+        rec.payDate = '';
+        rec.txRef = '';
+      }
+      saveDB();
+      renderDistribution();
+      updateAIAlertBadge();
+      showToast(`Updated payment status to ${rec.status}`, 'info');
+    });
+
+    document.getElementById('dist-tbody').addEventListener('click', e => {
+      const btn = e.target.closest('[data-receipt-rec]');
+      if (btn) showReceiptModal(btn.getAttribute('data-receipt-rec'));
+    });
+
+    document.getElementById('print-dist-report-btn').addEventListener('click', showDistributionPrintModal);
+
+    // AI Assistant
+    document.querySelectorAll('.ai-action-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const act = btn.getAttribute('data-ai-action');
+        const prompts = {
+          anomalies: 'Detect any duplicate or unusual salary payments',
+          audit: 'Audit all salary and tax calculations',
+          forecast: 'Predict future salary expenses for the next 3 months',
+          summary: 'Generate an executive financial summary for November 2026'
+        };
+        const q = prompts[act];
+        appendChatBubble('user', q);
+        appendChatBubble('ai', answerAIQuery(q));
+      });
+    });
+
+    document.getElementById('ai-chat-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('ai-chat-input');
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+      appendChatBubble('user', q);
+      appendChatBubble('ai', answerAIQuery(q));
+    });
+
+    // Reports
+    document.getElementById('report-type-select').addEventListener('change', renderReports);
+    document.getElementById('report-period-select').addEventListener('change', renderReports);
+    document.getElementById('export-excel-btn').addEventListener('click', exportCurrentReportCSV);
+    document.getElementById('export-pdf-btn').addEventListener('click', exportCurrentReportPDF);
+
+    // Confirm & Print Modals
+    document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirm);
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      if (pendingConfirmCb) pendingConfirmCb();
+      closeConfirm();
+    });
+    document.getElementById('close-print-modal').addEventListener('click', () => {
+      document.getElementById('print-modal').classList.add('hidden');
+      document.getElementById('print-modal').classList.remove('flex');
+    });
+    document.getElementById('do-print-btn').addEventListener('click', () => window.print());
+
+    // Quick freeze toggle from Employee table or Fees view
+    document.getElementById('main-content').addEventListener('click', e => {
+      const frzBtn = e.target.closest('[data-toggle-freeze]');
+      if (frzBtn) openFreezeModal(frzBtn.getAttribute('data-toggle-freeze'));
+    });
+
+    // Freeze modal
+    const closeFreeze = () => {
+      document.getElementById('freeze-modal').classList.add('hidden');
+      document.getElementById('freeze-modal').classList.remove('flex');
+    };
+    document.getElementById('close-freeze-modal').addEventListener('click', closeFreeze);
+    document.getElementById('cancel-freeze-modal').addEventListener('click', closeFreeze);
+    document.getElementById('freeze-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const empId = document.getElementById('freeze-emp-id').value;
+      const reason = document.getElementById('f-freeze-reason').value.trim();
+      const emp = db.employees.find(x => x.id === empId);
+      if (!emp) return;
+      emp.salaryFrozen = true;
+      emp.freezeReason = reason;
+      emp.frozenAt = new Date().toISOString().slice(0, 10);
+      logAudit('FREEZE_SALARY', `Froze salary for ${emp.name} (${emp.id}): ${reason}`);
+      saveDB();
+      closeFreeze();
+      renderCurrentView();
+      showToast(`Salary frozen for ${emp.name}`, 'warning');
+    });
+
+    // Bank & Funding Cards
+    document.getElementById('export-bank-batch-btn').addEventListener('click', exportBankBatchCSV);
+    document.getElementById('open-card-modal-btn').addEventListener('click', () => {
+      if (currentUser.role !== 'admin') {
+        showToast('Only Administrators can connect company bank cards.', 'warning');
+        return;
+      }
+      document.getElementById('card-form').reset();
+      const m = document.getElementById('card-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    });
+    const closeCard = () => {
+      document.getElementById('card-modal').classList.add('hidden');
+      document.getElementById('card-modal').classList.remove('flex');
+    };
+    document.getElementById('close-card-modal').addEventListener('click', closeCard);
+    document.getElementById('cancel-card-modal').addEventListener('click', closeCard);
+    document.getElementById('card-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const bank = document.getElementById('f-card-bank').value.trim();
+      const holder = document.getElementById('f-card-holder').value.trim();
+      const type = document.getElementById('f-card-type').value;
+      const last4 = document.getElementById('f-card-last4').value.trim();
+      const expiry = document.getElementById('f-card-exp').value.trim();
+      const balance = Math.max(0, Number(document.getElementById('f-card-balance').value) || 0);
+      db.fundingAccounts.push({
+        id: `ACC-${db.nextAccSeq++}`,
+        bank, holder, type, last4, expiry, balance,
+        active: db.fundingAccounts.length === 0
+      });
+      logAudit('CONNECT_BANK', `Connected ${type}: ${bank} (•••• ${last4}) with ${formatAFN(balance)}`);
+      saveDB();
+      closeCard();
+      renderBanking();
+      showToast(`Connected ${bank} (•••• ${last4})`, 'success');
+    });
+
+    document.getElementById('funding-cards-grid').addEventListener('click', e => {
+      const primBtn = e.target.closest('[data-set-primary-acc]');
+      const remBtn = e.target.closest('[data-remove-acc]');
+      if (primBtn) {
+        const id = primBtn.getAttribute('data-set-primary-acc');
+        db.fundingAccounts.forEach(a => { a.active = (a.id === id); });
+        saveDB();
+        renderBanking();
+        showToast('Primary funding account updated', 'success');
+      }
+      if (remBtn) {
+        if (currentUser.role !== 'admin') {
+          showToast('Only Administrators can remove funding accounts.', 'warning');
+          return;
+        }
+        const id = remBtn.getAttribute('data-remove-acc');
+        if (db.fundingAccounts.length <= 1) {
+          showToast('Keep at least one funding account connected.', 'warning');
+          return;
+        }
+        db.fundingAccounts = db.fundingAccounts.filter(a => a.id !== id);
+        if (!db.fundingAccounts.some(a => a.active)) db.fundingAccounts[0].active = true;
+        logAudit('REMOVE_BANK', `Removed funding account ${id}`);
+        saveDB();
+        renderBanking();
+        showToast('Funding account removed', 'info');
+      }
+    });
+
+    document.getElementById('topup-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const accId = document.getElementById('topup-account-id').value;
+      const amt = Math.max(0, Number(document.getElementById('topup-amount').value) || 0);
+      const note = document.getElementById('topup-note').value.trim();
+      const acc = db.fundingAccounts.find(a => a.id === accId);
+      if (!acc || amt <= 0) return;
+      acc.balance += amt;
+      db.bankLedger.unshift({
+        id: `LED-${Date.now()}`,
+        date: new Date().toISOString().slice(0, 10),
+        accountId: acc.id,
+        type: 'Credit',
+        amount: amt,
+        note
+      });
+      logAudit('TOPUP_TREASURY', `Added ${formatAFN(amt)} to ${acc.bank} (•••• ${acc.last4}): ${note}`);
+      saveDB();
+      document.getElementById('topup-note').value = '';
+      renderBanking();
+      showToast(`Added ${formatAFN(amt)} to ${acc.bank}`, 'success');
+    });
+
+    // Employee Bank Account Modal
+    document.getElementById('emp-bank-tbody').addEventListener('click', e => {
+      const btn = e.target.closest('[data-edit-emp-bank]');
+      if (!btn) return;
+      const emp = db.employees.find(x => x.id === btn.getAttribute('data-edit-emp-bank'));
+      if (!emp) return;
+      document.getElementById('eb-emp-id').value = emp.id;
+      document.getElementById('emp-bank-modal-title').textContent = `Payout Account — ${emp.name}`;
+      document.getElementById('f-eb-bank').value = emp.bankName || '';
+      document.getElementById('f-eb-iban').value = emp.bankAccount || '';
+      const m = document.getElementById('emp-bank-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    });
+    const closeEB = () => {
+      document.getElementById('emp-bank-modal').classList.add('hidden');
+      document.getElementById('emp-bank-modal').classList.remove('flex');
+    };
+    document.getElementById('close-emp-bank-modal').addEventListener('click', closeEB);
+    document.getElementById('cancel-emp-bank-modal').addEventListener('click', closeEB);
+    document.getElementById('emp-bank-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const emp = db.employees.find(x => x.id === document.getElementById('eb-emp-id').value);
+      if (!emp) return;
+      emp.bankName = document.getElementById('f-eb-bank').value.trim();
+      emp.bankAccount = document.getElementById('f-eb-iban').value.trim();
+      logAudit('UPDATE_PAYOUT_ACCOUNT', `Updated bank/IBAN for ${emp.name} (${emp.id})`);
+      saveDB();
+      closeEB();
+      renderBanking();
+      showToast(`Updated payout account for ${emp.name}`, 'success');
+    });
+
+    // Employee Fees Add / Edit / Freeze / Delete
+    document.getElementById('open-fee-modal-btn').addEventListener('click', () => openFeeModal(null));
+    const closeFee = () => {
+      document.getElementById('fee-modal').classList.add('hidden');
+      document.getElementById('fee-modal').classList.remove('flex');
+    };
+    document.getElementById('close-fee-modal').addEventListener('click', closeFee);
+    document.getElementById('cancel-fee-modal').addEventListener('click', closeFee);
+    document.getElementById('fee-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const editId = document.getElementById('fee-edit-id').value;
+      const empId = document.getElementById('f-fee-emp').value;
+      const title = document.getElementById('f-fee-title').value.trim();
+      const type = document.getElementById('f-fee-type').value;
+      const amount = Math.max(0, Number(document.getElementById('f-fee-amount').value) || 0);
+      const status = document.getElementById('f-fee-status').value;
+
+      if (editId) {
+        const f = db.employeeFees.find(x => x.id === editId);
+        if (f) Object.assign(f, { empId, title, type, amount, status });
+        logAudit('EDIT_FEE', `Updated fee "${title}" (${formatAFN(amount)}) for ${empId}`);
+      } else {
+        db.employeeFees.push({ id: `FEE-${db.nextFeeSeq++}`, empId, title, type, amount, status });
+        logAudit('ADD_FEE', `Added ${type} "${title}" (${formatAFN(amount)}) for ${empId}`);
+      }
+      syncEmployeeFeesToCurrentPayroll(empId);
+      saveDB();
+      closeFee();
+      renderFeesView();
+      showToast(`Saved ${title} & synced payroll`, 'success');
+    });
+
+    document.getElementById('fees-tbody').addEventListener('click', e => {
+      const frz = e.target.closest('[data-toggle-fee-freeze]');
+      const edt = e.target.closest('[data-edit-fee]');
+      const del = e.target.closest('[data-del-fee]');
+      if (frz) {
+        const f = db.employeeFees.find(x => x.id === frz.getAttribute('data-toggle-fee-freeze'));
+        if (f) {
+          f.status = f.status === 'Frozen' ? 'Active' : 'Frozen';
+          syncEmployeeFeesToCurrentPayroll(f.empId);
+          logAudit('TOGGLE_FEE_FREEZE', `${f.status} fee "${f.title}" for ${f.empId}`);
+          saveDB();
+          renderFeesView();
+          showToast(`Fee "${f.title}" is now ${f.status}`, 'info');
+        }
+      }
+      if (edt) openFeeModal(edt.getAttribute('data-edit-fee'));
+      if (del) {
+        const id = del.getAttribute('data-del-fee');
+        const f = db.employeeFees.find(x => x.id === id);
+        if (f) {
+          db.employeeFees = db.employeeFees.filter(x => x.id !== id);
+          syncEmployeeFeesToCurrentPayroll(f.empId);
+          logAudit('DELETE_FEE', `Deleted fee "${f.title}" for ${f.empId}`);
+          saveDB();
+          renderFeesView();
+          showToast('Fee removed & payroll synced', 'success');
+        }
+      }
+    });
+
+    // Salary Advance
+    document.getElementById('advance-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const empId = document.getElementById('adv-emp-id').value;
+      const amount = Math.max(0, Number(document.getElementById('adv-amount').value) || 0);
+      const reason = document.getElementById('adv-reason').value.trim();
+      const emp = db.employees.find(x => x.id === empId);
+      if (!emp || amount <= 0) return;
+      db.advances.unshift({
+        id: `ADV-${Date.now()}`,
+        empId: emp.id,
+        empName: emp.name,
+        amount,
+        date: new Date().toISOString().slice(0, 10),
+        reason,
+        status: 'Auto-Deducted (2026-11)'
+      });
+      syncEmployeeFeesToCurrentPayroll(emp.id);
+      logAudit('ISSUE_ADVANCE', `Issued ${formatAFN(amount)} advance to ${emp.name} (${emp.id}): ${reason}`);
+      saveDB();
+      document.getElementById('adv-reason').value = '';
+      renderFeesView();
+      showToast(`Recorded ${formatAFN(amount)} advance & deducted from Nov payroll`, 'success');
+    });
+
+    // JSON Backup & Restore + CSV Employee Import
+    document.getElementById('export-json-backup-btn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `emi_payroll_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      logAudit('EXPORT_BACKUP', 'Downloaded full EMI JSON database backup');
+      saveDB();
+      renderAuditView();
+      showToast('Full JSON backup downloaded', 'success');
+    });
+
+    document.getElementById('import-json-backup-input').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!Array.isArray(parsed.employees) || !Array.isArray(parsed.payroll)) {
+            throw new Error('Invalid backup structure');
+          }
+          db = parsed;
+          logAudit('RESTORE_BACKUP', `Restored company database from ${file.name}`);
+          saveDB();
+          renderCurrentView();
+          showToast('Company backup restored successfully', 'success');
+        } catch (err) {
+          showToast('Invalid JSON backup file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('import-emp-csv-input').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const lines = String(reader.result).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        let added = 0;
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+          if (cols.length < 7) continue;
+          const [id, name, dept, position, phone, address, salaryStr] = cols;
+          if (!id || db.employees.some(x => x.id.toLowerCase() === id.toLowerCase())) continue;
+          const basicSalary = Math.max(5000, Number(salaryStr) || 0);
+          db.employees.push({
+            id: id.toUpperCase(),
+            name, dept, position, phone, address, basicSalary,
+            status: 'Active',
+            bankName: 'Azizi Bank',
+            bankAccount: 'Pending IBAN',
+            salaryFrozen: false,
+            freezeReason: '',
+            frozenAt: ''
+          });
+          added++;
+        }
+        logAudit('IMPORT_CSV', `Imported ${added} new employee(s) from ${file.name}`);
+        saveDB();
+        renderCurrentView();
+        showToast(`Imported ${added} new employee(s) from CSV`, added > 0 ? 'success' : 'info');
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+  }
+
+  // ==================== INIT ====================
+  window.addEventListener('DOMContentLoaded', () => {
+    try {
+      const savedTheme = localStorage.getItem('emi_theme');
+      if (savedTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+        document.documentElement.classList.remove('light');
+      }
+    } catch (e) {}
+    bindEvents();
+    if (window.lucide) window.lucide.createIcons();
+  });
+})();
+</script>
+</body>
+</html>

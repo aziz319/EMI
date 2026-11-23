@@ -1,0 +1,4 @@
+unzip emi-desktop-android-builder.zip
+cp -r emi-desktop-android-builder/. .
+rm -rf emi-desktop-android-builder emi-desktop-android-builder.zip
+git add . && git commit -m "Add EMI build kit" && git push
