@@ -1,4 +1,4 @@
-name: Build EMI Windows EXE & Android APK
+name: Build EMI Windows EXE, Android APK & iPhone IPA
 
 on:
   workflow_dispatch:
@@ -47,3 +47,26 @@ jobs:
         with:
           name: EMI-Payroll-Android-APK
           path: android-apk/android/app/build/outputs/apk/debug/app-debug.apk
+
+  build-ios-ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build Unsigned iPhone IPA (Xcode)
+        working-directory: ios-ipa
+        run: |
+          npm install
+          npx cap add ios
+          npx cap sync ios
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r ../../EMI-Payroll-iOS-Unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EMI-Payroll-iPhone-IPA
+          path: ios-ipa/EMI-Payroll-iOS-Unsigned.ipa

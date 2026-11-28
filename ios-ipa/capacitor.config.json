@@ -1,0 +1,8 @@
+{
+  "appId": "af.emi.payroll",
+  "appName": "EMI Payroll",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "automatic"
+  }
+}

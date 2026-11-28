@@ -1,0 +1,6 @@
+unzip -o emi-all-platforms-builder.zip
+cp -r emi-all-platforms-builder/. .
+rm -rf emi-all-platforms-builder emi-all-platforms-builder.zip
+git add -A
+git commit -m "Add EMI Windows, Android, and iPhone build kit"
+git push
