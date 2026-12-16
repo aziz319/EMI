@@ -11,6 +11,18 @@ permissions:
   contents: read
 
 jobs:
+  offline-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run build:web
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:offline
+
   build-windows-exe:
     runs-on: windows-latest
     steps:
@@ -18,6 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: npm install
       - name: Build Windows EXE
         working-directory: windows-exe
         run: |
@@ -28,6 +41,8 @@ jobs:
             $artifact = Get-Item -LiteralPath (Join-Path dist $file) -ErrorAction Stop
             if ($artifact.Length -eq 0) { throw "Empty Windows artifact: $file" }
           }
+      - name: Verify Windows web assets
+        run: node scripts/verify-web.cjs windows-exe/www windows-exe/dist/win-unpacked/resources/app.asar www
       - uses: actions/upload-artifact@v4
         with:
           if-no-files-found: error
@@ -45,9 +60,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - run: npm install
       - name: Build Android APK
         working-directory: android-apk
         run: bash build-android.sh
+      - name: Verify Android web assets
+        run: |
+          package_dir="$(mktemp -d)"
+          unzip -q android-apk/android/app/build/outputs/apk/debug/app-debug.apk 'assets/public/*' -d "$package_dir"
+          node scripts/verify-web.cjs android-apk/www "$package_dir/assets/public"
       - uses: actions/upload-artifact@v4
         with:
           if-no-files-found: error
@@ -61,18 +82,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: npm install
       - name: Build Unsigned iPhone IPA (Xcode)
         working-directory: ios-ipa
         run: |
           npm install
-          npx cap add ios
-          npx cap sync ios
+          npm run init:ios
           cd ios/App
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/App.app Payload/
           zip -r ../../EMI-Payroll-iOS-Unsigned.ipa Payload
           unzip -tq ../../EMI-Payroll-iOS-Unsigned.ipa
+      - name: Verify iOS web assets
+        run: |
+          package_dir="$(mktemp -d)"
+          unzip -q ios-ipa/EMI-Payroll-iOS-Unsigned.ipa 'Payload/App.app/public/*' -d "$package_dir"
+          node scripts/verify-web.cjs ios-ipa/www "$package_dir/Payload/App.app/public"
       - uses: actions/upload-artifact@v4
         with:
           if-no-files-found: error

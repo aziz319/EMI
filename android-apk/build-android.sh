@@ -3,6 +3,7 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 npm install
+npm --prefix .. run build:web -- android
 if [[ ! -d android ]]; then
   npx cap add android
 fi

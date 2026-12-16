@@ -1,0 +1,16 @@
+{
+  "name": "emi-payroll-web-assets",
+  "private": true,
+  "scripts": {
+    "build:web": "node scripts/build-web.cjs",
+    "test:offline": "node scripts/test-offline.cjs"
+  },
+  "devDependencies": {
+    "@electron/asar": "3.4.1",
+    "@fontsource-variable/vazirmatn": "5.2.8",
+    "chart.js": "4.4.1",
+    "lucide": "0.460.0",
+    "playwright": "1.58.2",
+    "tailwindcss": "3.4.17"
+  }
+}

@@ -4,7 +4,9 @@
   "description": "EMI Employee Management & Salary Distribution System (Windows Desktop)",
   "main": "main.js",
   "scripts": {
+    "prestart": "npm --prefix .. run build:web -- windows",
     "start": "electron .",
+    "prebuild:win": "npm --prefix .. run build:web -- windows",
     "build:win": "electron-builder --win nsis portable"
   },
   "build": {

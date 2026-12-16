@@ -4,7 +4,9 @@
   "description": "EMI Employee Management & Salary Distribution System (Android APK)",
   "scripts": {
     "init:android": "npx cap add android && npx cap sync android",
-    "sync": "npx cap sync android"
+    "sync": "npx cap sync android",
+    "preinit:android": "npm --prefix .. run build:web -- android",
+    "presync": "npm --prefix .. run build:web -- android"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.2",
