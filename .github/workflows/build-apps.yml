@@ -2,8 +2,13 @@ name: Build EMI Windows EXE, Android APK & iPhone IPA
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [ main ]
   push:
     branches: [ main ]
+
+permissions:
+  contents: read
 
 jobs:
   build-windows-exe:
@@ -16,10 +21,16 @@ jobs:
       - name: Build Windows EXE
         working-directory: windows-exe
         run: |
-          npm install
-          npm run build:win
+          cmd /c build-windows.bat
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          foreach ($file in @("EMI Payroll System Setup $version.exe", "EMI Payroll System $version.exe")) {
+            $artifact = Get-Item -LiteralPath (Join-Path dist $file) -ErrorAction Stop
+            if ($artifact.Length -eq 0) { throw "Empty Windows artifact: $file" }
+          }
       - uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: EMI-Payroll-Windows-EXE
           path: windows-exe/dist/*.exe
 
@@ -36,15 +47,10 @@ jobs:
           java-version: 17
       - name: Build Android APK
         working-directory: android-apk
-        run: |
-          npm install
-          npx cap add android
-          npx cap sync android
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
+        run: bash build-android.sh
       - uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: EMI-Payroll-Android-APK
           path: android-apk/android/app/build/outputs/apk/debug/app-debug.apk
 
@@ -66,7 +72,9 @@ jobs:
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/App.app Payload/
           zip -r ../../EMI-Payroll-iOS-Unsigned.ipa Payload
+          unzip -tq ../../EMI-Payroll-iOS-Unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: EMI-Payroll-iPhone-IPA
           path: ios-ipa/EMI-Payroll-iOS-Unsigned.ipa

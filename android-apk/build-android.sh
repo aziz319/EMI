@@ -1,8 +1,21 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 npm install
-npx cap add android || true
+if [[ ! -d android ]]; then
+  npx cap add android
+fi
 npx cap sync android
-cd android
-./gradlew assembleDebug
-echo "APK built at: android/app/build/outputs/apk/debug/app-debug.apk"
+
+(
+  cd android
+  bash ./gradlew assembleDebug
+)
+
+apk=android/app/build/outputs/apk/debug/app-debug.apk
+if [[ ! -s "$apk" ]]; then
+  printf 'Missing or empty APK: %s\n' "$apk" >&2
+  exit 1
+fi
+printf 'APK built at: %s\n' "$apk"

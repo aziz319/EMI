@@ -23,7 +23,11 @@
         { "target": "portable", "arch": ["x64"] }
       ]
     },
+    "portable": {
+      "artifactName": "${productName} ${version}.${ext}"
+    },
     "nsis": {
+      "artifactName": "${productName} Setup ${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
     }
