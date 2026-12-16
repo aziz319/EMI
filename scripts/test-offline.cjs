@@ -11,7 +11,10 @@ const appOrigin = "http://localhost:4173";
 async function check(name, engine, device, useFile) {
   const browser = await engine.launch();
   try {
-    const context = await browser.newContext({ ...device, offline: true });
+    // WebKit's offline switch also blocks intercepted loopback navigation.
+    // Its test permits only bundled files served at the app origin below.
+    const emulateOffline = engine !== webkit;
+    const context = await browser.newContext({ ...device, offline: emulateOffline });
     const requests = [];
     const failures = [];
     await context.route(/^https?:\/\//, async (route) => {
@@ -27,7 +30,7 @@ async function check(name, engine, device, useFile) {
     const page = await context.newPage();
     page.on("pageerror", (error) => failures.push(error.message));
     await page.goto(useFile ? fileURL : appOrigin);
-    assert.equal(await page.evaluate(() => navigator.onLine), false);
+    if (emulateOffline) assert.equal(await page.evaluate(() => navigator.onLine), false);
     assert.equal(await page.locator("#login-view").evaluate((view) => getComputedStyle(view).display), "flex");
     assert.equal(await page.locator("#app-shell").evaluate((view) => getComputedStyle(view).display), "none");
     for (const sample of ["EMI", "سلام"]) {
