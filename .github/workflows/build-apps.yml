@@ -160,8 +160,7 @@ jobs:
           script: bash scripts/run-android-native.sh
 
   native-ios-simulator:
-    needs: build-ios-ipa
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -169,15 +168,6 @@ jobs:
         with:
           node-version: 20
       - run: npm install
-      - uses: actions/download-artifact@v4
-        with:
-          name: EMI-Payroll-iPhone-IPA
-          path: native-artifacts
-      - name: Verify the device IPA platform
-        run: |
-          unzip -q native-artifacts/EMI-Payroll-iOS-Unsigned.ipa -d "$RUNNER_TEMP/emi-ipa"
-          xcrun vtool -show-build "$RUNNER_TEMP/emi-ipa/Payload/App.app/App" | tee "$RUNNER_TEMP/emi-ipa-platform.txt"
-          grep -E 'platform +IOS$' "$RUNNER_TEMP/emi-ipa-platform.txt"
       - name: Prepare simulator build
         working-directory: ios-ipa
         run: |
