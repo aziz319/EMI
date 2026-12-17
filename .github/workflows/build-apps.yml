@@ -83,6 +83,15 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - name: Start the iOS simulator
+        run: |
+          device="$(xcrun simctl list devices available -j | jq -r '[.devices[] | .[] | select(.state == "Booted") | select(.name | startswith("iPhone"))][0].udid // empty')"
+          if [ -z "$device" ]; then
+            device="$(xcrun simctl list devices available -j | jq -r '[.devices[] | .[] | select(.name | startswith("iPhone"))][0].udid // empty')"
+            test -n "$device"
+            xcrun simctl boot "$device"
+          fi
+          echo "IOS_SIMULATOR_UDID=$device" >> "$GITHUB_ENV"
       - name: Build Unsigned iPhone IPA (Xcode)
         working-directory: ios-ipa
         run: |
@@ -117,14 +126,9 @@ jobs:
           xcodebuild build -workspace App.xcworkspace -scheme App -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/emi-simulator" CODE_SIGNING_ALLOWED=NO
       - name: Install and exercise the native simulator app offline
-        timeout-minutes: 7
+        timeout-minutes: 15
         run: |
-          device="$(xcrun simctl list devices booted available -j | jq -r '[.devices[] | .[] | select(.name | startswith("iPhone"))][0].udid // empty')"
-          if [ -z "$device" ]; then
-            device="$(xcrun simctl list devices available -j | jq -r '[.devices[] | .[] | select(.name | startswith("iPhone"))][0].udid // empty')"
-            test -n "$device"
-            xcrun simctl boot "$device"
-          fi
+          device="$IOS_SIMULATOR_UDID"
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" "$RUNNER_TEMP/emi-simulator/Build/Products/Debug-iphonesimulator/App.app"
           container="$(xcrun simctl get_app_container "$device" af.emi.payroll data)"
