@@ -92,6 +92,7 @@ jobs:
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/App.app Payload/
+          cp ../../PrivacyInfo.xcprivacy Payload/App.app/
           zip -r ../../EMI-Payroll-iOS-Unsigned.ipa Payload
           unzip -tq ../../EMI-Payroll-iOS-Unsigned.ipa
       - name: Verify iOS web assets
@@ -123,12 +124,11 @@ jobs:
         run: |
           $setup = Get-ChildItem native-artifacts -Filter '* Setup *.exe' | Select-Object -First 1
           if (!$setup) { throw 'Windows installer missing' }
-          $destination = Join-Path $env:RUNNER_TEMP 'emi-offline'
-          $install = Start-Process $setup.FullName -ArgumentList @('/S', "/D=$destination") -PassThru -Wait
+          $install = Start-Process $setup.FullName -ArgumentList '/S' -PassThru -Wait
           if ($install.ExitCode -ne 0) { throw "Installer returned $($install.ExitCode)" }
-          $app = Join-Path $destination 'EMI Payroll System.exe'
-          if (!(Test-Path -LiteralPath $app)) { throw "Executable missing: $app" }
-          node scripts/test-native.cjs windows $app
+          $app = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -Filter 'EMI Payroll System.exe' -Recurse | Select-Object -First 1
+          if (!$app) { throw 'Installed EMI executable missing' }
+          node scripts/test-native.cjs windows $app.FullName
 
   native-android:
     needs: build-android-apk
@@ -158,3 +158,41 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash scripts/run-android-native.sh
+
+  native-ios-simulator:
+    needs: build-ios-ipa
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - uses: actions/download-artifact@v4
+        with:
+          name: EMI-Payroll-iPhone-IPA
+          path: native-artifacts
+      - name: Verify the device IPA platform
+        run: |
+          unzip -q native-artifacts/EMI-Payroll-iOS-Unsigned.ipa -d "$RUNNER_TEMP/emi-ipa"
+          xcrun vtool -show-build "$RUNNER_TEMP/emi-ipa/Payload/App.app/App" | tee "$RUNNER_TEMP/emi-ipa-platform.txt"
+          grep -E 'platform +IOS$' "$RUNNER_TEMP/emi-ipa-platform.txt"
+      - name: Prepare simulator build
+        working-directory: ios-ipa
+        run: |
+          npm install
+          npm run init:ios
+          if ! ruby -e 'require "xcodeproj"'; then gem install --user-install xcodeproj --no-document; fi
+          ruby ../scripts/ios-offline-tests.rb ios/App/App.xcodeproj ../scripts/OfflineTests.swift
+      - name: Launch and exercise the native simulator app offline
+        working-directory: ios-ipa/ios/App
+        run: |
+          device="$(xcrun simctl list devices booted available -j | jq -r '[.devices[] | .[] | select(.name | startswith("iPhone"))][0].udid // empty')"
+          if [ -z "$device" ]; then
+            device="$(xcrun simctl list devices available -j | jq -r '[.devices[] | .[] | select(.name | startswith("iPhone"))][0].udid // empty')"
+            test -n "$device"
+            xcrun simctl boot "$device"
+          fi
+          xcrun simctl bootstatus "$device" -b
+          xcodebuild test -workspace App.xcworkspace -scheme OfflineTests             -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO

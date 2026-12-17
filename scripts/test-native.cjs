@@ -11,7 +11,7 @@ async function waitForAndroidPage() {
   const pid = adb("shell", "pidof", "-s", "af.emi.payroll");
   assert(pid, "Android app did not start");
   adb("forward", "tcp:9222", "localabstract:webview_devtools_remote_" + pid);
-  return chromium.connectOverCDP("http://127.0.0.1:9222");
+  return chromium.connectOverCDP("http://127.0.0.1:9222", { noDefaults: true });
 }
 
 async function checkDownload(page, selector, pattern, validate) {
@@ -24,15 +24,24 @@ async function checkDownload(page, selector, pattern, validate) {
   } else {
     await page.locator(selector).click();
     for (let attempt = 0; attempt < 15; attempt += 1) {
-      const files = adb("shell", "ls", "-1", "/sdcard/Download").split("\n");
+      let files = [];
+      try {
+        files = adb("shell", "run-as", "af.emi.payroll", "ls", "-1", "cache/emi-exports").split("\n");
+      } catch (error) {
+        if (!String(error.stderr).includes("No such file or directory")) throw error;
+      }
       const file = files.find((name) => pattern.test(name));
-      if (file) {
-        validate(adb("shell", "cat", "/sdcard/Download/" + file));
+      const chooser = adb("shell", "dumpsys", "activity", "activities")
+        .split("\n").some((line) => /(?:topResumedActivity|mResumedActivity).*ChooserActivity/.test(line));
+      if (file && chooser) {
+        validate(adb("shell", "run-as", "af.emi.payroll", "cat", "cache/emi-exports/" + file));
+        adb("shell", "input", "keyevent", "4");
+        await new Promise((resolve) => setTimeout(resolve, 900));
         return;
       }
       await new Promise((resolve) => setTimeout(resolve, 400));
     }
-    assert.fail("Android Downloads did not contain a file matching " + pattern);
+    assert.fail("Android did not open the share sheet with a file matching " + pattern);
   }
 }
 
