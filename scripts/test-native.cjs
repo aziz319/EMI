@@ -1,6 +1,8 @@
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
-const { readFileSync } = require("node:fs");
+const { mkdtempSync, readFileSync, readdirSync, rmSync } = require("node:fs");
+const { tmpdir } = require("node:os");
+const path = require("node:path");
 const { _electron, chromium } = require("playwright");
 
 const [platform, executable] = process.argv.slice(2);
@@ -14,15 +16,27 @@ async function waitForAndroidPage() {
   return chromium.connectOverCDP("http://127.0.0.1:9222", { noDefaults: true });
 }
 
-async function checkDownload(page, selector, pattern, validate) {
+async function click(page, selector) {
+  const button = page.locator(selector);
+  await button.waitFor({ state: "visible" });
+  if (desktop) await button.click();
+  else await button.evaluate((element) => element.click());
+}
+
+async function checkDownload(page, selector, pattern, validate, exportDir) {
   if (desktop) {
-    const event = page.waitForEvent("download", { timeout: 10000 });
-    await page.locator(selector).click();
-    const download = await event;
-    assert.match(download.suggestedFilename(), pattern);
-    validate(readFileSync(await download.path(), "utf8"));
+    await click(page, selector);
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const file = readdirSync(exportDir).find((name) => pattern.test(name));
+      if (file) {
+        validate(readFileSync(path.join(exportDir, file), "utf8"));
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    }
+    assert.fail("Windows did not save a file matching " + pattern);
   } else {
-    await page.locator(selector).click();
+    await click(page, selector);
     for (let attempt = 0; attempt < 15; attempt += 1) {
       let files = [];
       try {
@@ -45,7 +59,7 @@ async function checkDownload(page, selector, pattern, validate) {
   }
 }
 
-async function checkApp(page) {
+async function checkApp(page, exportDir) {
   page.setDefaultTimeout(12000);
   if (desktop) {
     await page.context().setOffline(true);
@@ -55,7 +69,7 @@ async function checkApp(page) {
     assert.equal(adb("shell", "settings", "get", "global", "airplane_mode_on"), "1");
   }
 
-  await page.locator("#login-form button[type=submit]").click();
+  await click(page, "#login-form button[type=submit]");
   await page.locator("#app-shell").waitFor({ state: "visible" });
   assert(await page.evaluate(() => {
     const chart = window.Chart?.getChart("chart-monthly-trend");
@@ -65,9 +79,9 @@ async function checkApp(page) {
 
   async function navigate(view) {
     if (await page.locator("#open-sidebar-btn").isVisible()) {
-      await page.locator("#open-sidebar-btn").click();
+      await click(page, "#open-sidebar-btn");
     }
-    await page.locator('[data-nav="' + view + '"]').click();
+    await click(page, '[data-nav="' + view + '"]');
   }
   const failures = [];
   await navigate("reports");
@@ -76,7 +90,7 @@ async function checkApp(page) {
   try {
     await checkDownload(page, "#export-excel-btn", /\.csv$/, (csv) => {
       assert(csv.trim().split("\n").length > 1, "CSV contains no report rows");
-    });
+    }, exportDir);
     console.log(platform + ": offline CSV export passed");
   } catch (error) {
     failures.push(error);
@@ -87,7 +101,7 @@ async function checkApp(page) {
     await checkDownload(page, "#export-json-backup-btn", /^emi_payroll_backup_.*\.json$/, (json) => {
       const backup = JSON.parse(json);
       assert(backup.employees.length > 0 && backup.payroll.length > 0, "JSON backup contains no records");
-    });
+    }, exportDir);
     console.log(platform + ": offline JSON export passed");
   } catch (error) {
     failures.push(error);
@@ -98,10 +112,18 @@ async function checkApp(page) {
 (async () => {
   if (desktop) {
     const app = await _electron.launch({ executablePath: executable });
+    const exportDir = mkdtempSync(path.join(tmpdir(), "emi-native-"));
     try {
-      await checkApp(await app.firstWindow());
+      await app.evaluate(({ dialog }, directory) => {
+        dialog.showSaveDialog = async (_window, options) => ({
+          canceled: false,
+          filePath: directory + "\\" + options.defaultPath.split(/[\\/]/).pop(),
+        });
+      }, exportDir);
+      await checkApp(await app.firstWindow(), exportDir);
     } finally {
       await app.close();
+      rmSync(exportDir, { recursive: true, force: true });
     }
   } else if (platform === "android") {
     const browser = await waitForAndroidPage();

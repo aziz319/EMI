@@ -2278,6 +2278,15 @@
   let nativeExportInProgress = false;
 
   async function exportFile(data, type, filename) {
+    if (window.emiDesktop) {
+      try {
+        return await window.emiDesktop.saveExport(filename, data);
+      } catch {
+        showToast('Could not export ' + filename, 'error');
+        return false;
+      }
+    }
+
     const capacitor = window.Capacitor;
     if (capacitor?.isNativePlatform?.()) {
       if (nativeExportInProgress) return false;

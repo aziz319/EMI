@@ -22,8 +22,9 @@ final class OfflineTests: XCTestCase {
     func testOfflineAppAndCSV() async throws {
         var appWebView: WKWebView?
         try await waitFor("App did not present its native web view") {
-            appWebView = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-                .flatMap { $0.windows }.lazy.compactMap { self.findWebView($0) }.first
+            let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+            appWebView = (windows.isEmpty ? UIApplication.shared.windows : windows)
+                .lazy.compactMap { self.findWebView($0) }.first
             return appWebView != nil
         }
         let web = try XCTUnwrap(appWebView)
@@ -32,7 +33,7 @@ final class OfflineTests: XCTestCase {
             encodedContentRuleList: #"[{"trigger":{"url-filter":"^https?://"},"action":{"type":"block"}}]"#
         )
         web.configuration.userContentController.add(rules)
-        web.reload()
+        web.load(URLRequest(url: try XCTUnwrap(URL(string: "capacitor://localhost"))))
 
         try await waitFor("Offline login screen did not load") {
             guard !web.isLoading else { return false }
