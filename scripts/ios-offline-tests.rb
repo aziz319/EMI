@@ -13,6 +13,8 @@ FileUtils.cp(test_source, destination)
 test.add_file_references([project.main_group.new_file("OfflineTests.swift")])
 test.build_configurations.each do |configuration|
   settings = configuration.build_settings
+  settings["PRODUCT_NAME"] = "OfflineTests"
+  settings["EXECUTABLE_NAME"] = "OfflineTests"
   settings["PRODUCT_BUNDLE_IDENTIFIER"] = "af.emi.payroll.OfflineTests"
   settings["GENERATE_INFOPLIST_FILE"] = "YES"
   settings["SWIFT_VERSION"] = "5.0"

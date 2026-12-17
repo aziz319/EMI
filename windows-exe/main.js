@@ -9,7 +9,7 @@ ipcMain.handle("emi:save-export", async (event, filename, data) => {
   if (!event.senderFrame || event.senderFrame.parent || event.senderFrame.url !== pathToFileURL(entry).href) {
     throw new Error("Export request must come from the EMI window.");
   }
-  if (typeof filename !== "string" || !/^[a-z0-9_]+\.(csv|json)$/i.test(filename) || typeof data !== "string") {
+  if (typeof filename !== "string" || !/^[a-z0-9_-]+\.(csv|json)$/i.test(filename) || typeof data !== "string") {
     throw new Error("Invalid export file.");
   }
   const window = BrowserWindow.fromWebContents(event.sender);
