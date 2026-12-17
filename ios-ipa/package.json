@@ -3,11 +3,14 @@
   "version": "1.0.0",
   "description": "EMI Employee Management & Salary Distribution System (iPhone IPA)",
   "scripts": {
-    "init:ios": "npx cap add ios && npx cap sync ios"
+    "init:ios": "npx cap add ios && npx cap sync ios",
+    "preinit:ios": "npm --prefix .. run build:web -- ios"
   },
   "dependencies": {
     "@capacitor/core": "^6.1.2",
-    "@capacitor/ios": "^6.1.2"
+    "@capacitor/ios": "^6.1.2",
+    "@capacitor/filesystem": "6.0.4",
+    "@capacitor/share": "6.0.4"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.1.2"

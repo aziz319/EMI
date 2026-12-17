@@ -2,10 +2,27 @@ name: Build EMI Windows EXE, Android APK & iPhone IPA
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [ main ]
   push:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
+  offline-web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run build:web
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:offline
+
   build-windows-exe:
     runs-on: windows-latest
     steps:
@@ -13,13 +30,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: npm install
       - name: Build Windows EXE
         working-directory: windows-exe
         run: |
-          npm install
-          npm run build:win
+          cmd /c build-windows.bat
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          foreach ($file in @("EMI Payroll System Setup $version.exe", "EMI Payroll System $version.exe")) {
+            $artifact = Get-Item -LiteralPath (Join-Path dist $file) -ErrorAction Stop
+            if ($artifact.Length -eq 0) { throw "Empty Windows artifact: $file" }
+          }
+      - name: Verify Windows web assets
+        run: node scripts/verify-web.cjs windows-exe/www windows-exe/dist/win-unpacked/resources/app.asar www
       - uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: EMI-Payroll-Windows-EXE
           path: windows-exe/dist/*.exe
 
@@ -34,17 +60,18 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - run: npm install
       - name: Build Android APK
         working-directory: android-apk
+        run: bash build-android.sh
+      - name: Verify Android web assets
         run: |
-          npm install
-          npx cap add android
-          npx cap sync android
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          package_dir="$(mktemp -d)"
+          unzip -q android-apk/android/app/build/outputs/apk/debug/app-debug.apk 'assets/public/*' -d "$package_dir"
+          node scripts/verify-web.cjs android-apk/www "$package_dir/assets/public"
       - uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: EMI-Payroll-Android-APK
           path: android-apk/android/app/build/outputs/apk/debug/app-debug.apk
 
@@ -55,18 +82,117 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: npm install
+      - name: Start the iOS simulator
+        run: |
+          device="$(xcrun simctl list devices available -j | jq -r '[.devices[] | .[] | select(.state == "Booted") | select(.name | startswith("iPhone"))][0].udid // empty')"
+          if [ -z "$device" ]; then
+            device="$(xcrun simctl list devices available -j | jq -r '[.devices[] | .[] | select(.name | startswith("iPhone"))][0].udid // empty')"
+            test -n "$device"
+            xcrun simctl boot "$device"
+          fi
+          echo "IOS_SIMULATOR_UDID=$device" >> "$GITHUB_ENV"
       - name: Build Unsigned iPhone IPA (Xcode)
         working-directory: ios-ipa
         run: |
           npm install
-          npx cap add ios
-          npx cap sync ios
+          npm run init:ios
           cd ios/App
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/App.app Payload/
+          cp ../../PrivacyInfo.xcprivacy Payload/App.app/
           zip -r ../../EMI-Payroll-iOS-Unsigned.ipa Payload
+          unzip -tq ../../EMI-Payroll-iOS-Unsigned.ipa
+      - name: Verify iOS web assets
+        run: |
+          package_dir="$(mktemp -d)"
+          unzip -q ios-ipa/EMI-Payroll-iOS-Unsigned.ipa 'Payload/App.app/public/*' -d "$package_dir"
+          node scripts/verify-web.cjs ios-ipa/www "$package_dir/Payload/App.app/public"
       - uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: EMI-Payroll-iPhone-IPA
           path: ios-ipa/EMI-Payroll-iOS-Unsigned.ipa
+      - name: Add simulator-only offline checks
+        working-directory: ios-ipa
+        run: |
+          if ! ruby -e 'require "xcodeproj"'; then gem install --user-install xcodeproj --no-document; fi
+          ruby ../scripts/ios-offline-tests.rb ios/App/App.xcodeproj ../scripts/OfflineTests.swift
+      - name: Build the native simulator app
+        working-directory: ios-ipa/ios/App
+        timeout-minutes: 8
+        run: |
+          xcodebuild build -workspace App.xcworkspace -scheme App -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/emi-simulator" CODE_SIGNING_ALLOWED=NO
+      - name: Install and exercise the native simulator app offline
+        timeout-minutes: 15
+        run: |
+          device="$IOS_SIMULATOR_UDID"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$RUNNER_TEMP/emi-simulator/Build/Products/Debug-iphonesimulator/App.app"
+          container="$(xcrun simctl get_app_container "$device" af.emi.payroll data)"
+          xcrun simctl launch "$device" af.emi.payroll
+          for attempt in {1..60}; do
+            if [ -f "$container/emi-offline-result.txt" ]; then
+              cat "$container/emi-offline-result.txt"
+              grep -q '^PASS:' "$container/emi-offline-result.txt"
+              exit
+            fi
+            sleep 1
+          done
+          echo 'The simulator app did not report a result.'
+          exit 1
+
+  native-windows:
+    needs: build-windows-exe
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - uses: actions/download-artifact@v4
+        with:
+          name: EMI-Payroll-Windows-EXE
+          path: native-artifacts
+      - name: Install and test the Windows artifact offline
+        run: |
+          $setup = Get-ChildItem native-artifacts -Filter '* Setup *.exe' | Select-Object -First 1
+          if (!$setup) { throw 'Windows installer missing' }
+          $install = Start-Process $setup.FullName -ArgumentList '/S' -PassThru -Wait
+          if ($install.ExitCode -ne 0) { throw "Installer returned $($install.ExitCode)" }
+          $app = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -Filter 'EMI Payroll System.exe' -Recurse | Select-Object -First 1
+          if (!$app) { throw 'Installed EMI executable missing' }
+          node scripts/test-native.cjs windows $app.FullName
+
+  native-android:
+    needs: build-android-apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - uses: actions/download-artifact@v4
+        with:
+          name: EMI-Payroll-Android-APK
+          path: native-artifacts
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and test the Android artifact offline
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash scripts/run-android-native.sh
