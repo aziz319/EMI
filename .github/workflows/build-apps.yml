@@ -104,3 +104,57 @@ jobs:
           if-no-files-found: error
           name: EMI-Payroll-iPhone-IPA
           path: ios-ipa/EMI-Payroll-iOS-Unsigned.ipa
+
+  native-windows:
+    needs: build-windows-exe
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - uses: actions/download-artifact@v4
+        with:
+          name: EMI-Payroll-Windows-EXE
+          path: native-artifacts
+      - name: Install and test the Windows artifact offline
+        run: |
+          $setup = Get-ChildItem native-artifacts -Filter '* Setup *.exe' | Select-Object -First 1
+          if (!$setup) { throw 'Windows installer missing' }
+          $destination = Join-Path $env:RUNNER_TEMP 'emi-offline'
+          $install = Start-Process $setup.FullName -ArgumentList @('/S', "/D=$destination") -PassThru -Wait
+          if ($install.ExitCode -ne 0) { throw "Installer returned $($install.ExitCode)" }
+          $app = Join-Path $destination 'EMI Payroll System.exe'
+          if (!(Test-Path -LiteralPath $app)) { throw "Executable missing: $app" }
+          node scripts/test-native.cjs windows $app
+
+  native-android:
+    needs: build-android-apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - uses: actions/download-artifact@v4
+        with:
+          name: EMI-Payroll-Android-APK
+          path: native-artifacts
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and test the Android artifact offline
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash scripts/run-android-native.sh
