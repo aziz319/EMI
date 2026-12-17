@@ -53,7 +53,7 @@ final class OfflineTests {
             forIdentifier: "OfflineTests",
             encodedContentRuleList: #"[{"trigger":{"url-filter":"^https?://"},"action":{"type":"block"}}]"#
         )
-        web.configuration.userContentController.add(rules)
+        web.configuration.userContentController.add(try requireValue(rules, "WebKit did not compile the offline rule"))
         web.load(URLRequest(url: try requireValue(URL(string: "capacitor://localhost"), "Invalid app URL")))
 
         try await waitFor("Offline login screen did not load") {
