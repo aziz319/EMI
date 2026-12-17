@@ -185,8 +185,14 @@ jobs:
           npm run init:ios
           if ! ruby -e 'require "xcodeproj"'; then gem install --user-install xcodeproj --no-document; fi
           ruby ../scripts/ios-offline-tests.rb ios/App/App.xcodeproj ../scripts/OfflineTests.swift
-      - name: Launch and exercise the native simulator app offline
+      - name: Build the native simulator app
         working-directory: ios-ipa/ios/App
+        timeout-minutes: 8
+        run: |
+          xcodebuild build -workspace App.xcworkspace -scheme App -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/emi-simulator" CODE_SIGNING_ALLOWED=NO
+      - name: Install and exercise the native simulator app offline
+        timeout-minutes: 7
         run: |
           device="$(xcrun simctl list devices booted available -j | jq -r '[.devices[] | .[] | select(.name | startswith("iPhone"))][0].udid // empty')"
           if [ -z "$device" ]; then
@@ -195,4 +201,16 @@ jobs:
             xcrun simctl boot "$device"
           fi
           xcrun simctl bootstatus "$device" -b
-          xcodebuild test -workspace App.xcworkspace -scheme OfflineTests             -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
+          xcrun simctl install "$device" "$RUNNER_TEMP/emi-simulator/Build/Products/Debug-iphonesimulator/App.app"
+          container="$(xcrun simctl get_app_container "$device" af.emi.payroll data)"
+          xcrun simctl launch "$device" af.emi.payroll
+          for attempt in {1..60}; do
+            if [ -f "$container/emi-offline-result.txt" ]; then
+              cat "$container/emi-offline-result.txt"
+              grep -q '^PASS:' "$container/emi-offline-result.txt"
+              exit
+            fi
+            sleep 1
+          done
+          echo 'The simulator app did not report a result.'
+          exit 1
